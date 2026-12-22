@@ -200,3 +200,5 @@ This project builds on and gratefully credits the broader Switch 2 USB-PD open-s
 Released under the [MIT License](LICENSE) (`Copyright (c) 2026 Gabriel de Rezende Gonçalves`).
 
 > This license covers **only the original Python scripts, 8051 assembly patches, test suites, and documentation** in this repository. Original vendor firmware images remain the intellectual property of their respective owners and are **not** included or distributed here.
+
+<!-- GitAds-Verify: 6B018BFF24D3EF1F572C644C9268C12D -->
