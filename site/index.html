@@ -136,6 +136,8 @@
         </thead>
         <tbody>
           <tr><td>Resolution &amp; HDR10</td><td><span class="ok">PASS (4K@60Hz HDR10)</span></td><td>Native <code>2160p @ 60 Hz</code> HDR10 with normal, vivid colors on stock Realtek <code>"Dp1.4"</code> FW <code>2.0</code> (Samsung TV, <em>Input Signal Plus</em> ON)</td></tr>
+          <tr><td>HDMI Audio, Wired Ethernet &amp; USB-A</td><td><span class="ok">PASS</span></td><td>HDMI audio, native Wired Gigabit Ethernet (<code>ASIX AX88179A</code>), and wired USB keyboard active simultaneously on Baseus 100 W PD-IN</td></tr>
+          <tr><td>Windows 11 Laptop (With &amp; Without PD-IN)</td><td><span class="ok">PASS</span></td><td>Dell 4K60 SDR &amp; Samsung 4K60 10-bit HDR10 + audio, simultaneous <code>149.54 MB/s</code> USB + <code>794.76 Mbps</code> Ethernet, S3 suspend/resume, and PD charging verified</td></tr>
           <tr><td>Chargers Tested</td><td><span class="ok">PASS (2/2)</span></td><td>Baseus 100 W GaN (<code>CCXFK100CE</code>) and Official Nintendo Switch 2 AC adapter</td></tr>
           <tr><td>Scenario 1: First plug (unlocked)</td><td><span class="ok">PASS (100%)</span></td><td>Direct 4K HDR10 + audio + controllers</td></tr>
           <tr><td>Scenario 2: Consecutive hot replugs (unlocked)</td><td><span class="ok">PASS (100%)</span></td><td>Direct 4K HDR10 every time, no lock/unlock needed</td></tr>
@@ -185,9 +187,9 @@ sw2-oh102 restore --backup backups/bs-oh102-stock-512k.bin --clear-fw2 --i-under
       <h3>Does the Baseus StarJoy 8-in-1 (BS-OH102) work with Nintendo Switch 2?</h3>
       <p>Out of the box it only charges the Switch 2 with no HDMI output. After flashing <code>V7-SF-HPD2</code> onto the <code>VL103 138.81.2.38</code> controller, it works as a 4K@60Hz HDR10 TV dock on Switch 2 OS <code>23.6.0</code>.</p>
       <h3>Does the modified hub still work with Windows, macOS, and Linux laptops?</h3>
-      <p>Without an external PD charger (bus-powered Sink mode), it remains 100% stock (<code>2109:0103</code> + <code>FF01</code>). Windows/macOS laptop behavior <em>with</em> a PD charger plugged into PD-IN on <code>V7-SF-HPD2</code> is still pending physical validation.</p>
-      <h3>Where can I read all 10 technical guides, references, and the 7-iteration failure/success log?</h3>
-      <p>All 10 Markdown monographs are in <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/tree/main/docs">docs/ on GitHub</a>, including a porting guide for other <code>VL103</code> hubs and a complete community bibliography.</p>
+      <p>Yes on <strong>Windows 11</strong>, both without and with an external 100 W PD charger plugged into PD-IN: Dell 4K60 SDR, Samsung 4K60 10-bit HDR10 + HDMI audio, simultaneous <code>149.54 MB/s</code> USB 3.2 + <code>794.76 Mbps</code> Gigabit Ethernet, S3 suspend/resume, and USB-PD charging were all physically validated. Physical validation on macOS remains pending.</p>
+      <h3>Where can I read all 11 technical guides, references, and the 7-iteration failure/success log?</h3>
+      <p>All 11 Markdown monographs are in <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/tree/main/docs">docs/ on GitHub</a>, including a <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/11-host-compatibility-and-benchmarks.md">cross-host compatibility &amp; benchmark report</a>, a porting guide for other <code>VL103</code> hubs, and a complete community bibliography.</p>
     </section>
 
     <footer>

@@ -11,8 +11,10 @@
 - Validated on Nintendo Switch 2 (23.6.0) + Samsung 4K HDR TV (Input Signal Plus ON, VRR OFF) with Baseus 100W GaN (CCXFK100CE) and Official Nintendo Switch 2 AC adapter:
   - 4K (2160p) @ 60 Hz HDR10 with normal non-washed-out colors on stock Realtek "Dp1.4" FW 2.0 (no video-chip SPI patch required).
   - Scenarios 1 (cold plug unlocked), 2 (hot replugs unlocked), and 3 (sleep->wake docked): 100% PASS.
+  - Wired Gigabit Ethernet (ASIX AX88179A) and wired USB-A keyboard: PASS simultaneously with HDMI video/audio and Baseus 100W PD-IN.
+  - Windows 11 (Lenovo Legion 5 15IAH7H, with & without Baseus 100W PD-IN): PASS for Dell 4K60 SDR, Samsung 4K60 10-bit HDR10 (YCbCr 4:2:2 10bpc) + HDMI audio, simultaneous 149.54 MB/s USB 3.2 + 794.76 Mbps Ethernet + 4K60 HDMI, 10-min soak (121/121), real S3 suspend/resume, and direct-vs-hub PD charging A/B validation (+560 mWh in ~70 s suspend).
   - Scenario 4 (plug while locked -> unlock): Known edge case (1 sleep/wake cycle while connected recovers immediately).
-  - Pending tests: Windows/macOS laptop with external PD charger on V7-SF-HPD2; Gigabit Ethernet & USB-A peripherals while docked on Switch 2.
+  - Pending tests: macOS physical validation on V7-SF-HPD2; long-duration (> 1 h) Switch 2 soak and additional 45 W / 65 W chargers.
 - Docs:
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/02-root-causes-and-architecture.md
@@ -24,3 +26,4 @@
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/08-full-research-journey.md
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/09-testing-and-verification-tutorial.md
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/10-spi-canary-and-recovery.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/11-host-compatibility-and-benchmarks.md

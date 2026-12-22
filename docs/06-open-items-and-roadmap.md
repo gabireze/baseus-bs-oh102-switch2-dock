@@ -4,13 +4,14 @@ We keep this list 100% transparent so users and contributors know exactly what h
 
 ---
 
-## 1. Pending Physical Validations on `V7-SF-HPD2`
+## 1. Physical Validation Status on `V7-SF-HPD2`
 
-| # | Item | Current Status | What Needs Checking |
+| # | Item | Current Status | Notes / Next Step |
 |---:|---|---|---|
-| 1 | **Windows 11 / macOS laptop WITH external PD charger plugged into PD-IN** | **Pending** | Bus-powered Sink mode (no charger) stays 100% stock (`2109:0103` + `FF01` + stock `DP Status Update`). With an external PD charger plugged into PD-IN (`Source + PD3`), `V7-SF-HPD2` advertises `057E:2062` + `(057E, FF01)` + `DP Status Update = 0x1A`; needs live check that Windows/NVIDIA 4K@60Hz HDR10, USB 3.2, Ethernet, and PD laptop charging all behave smoothly. |
-| 2 | **Gigabit Ethernet (`ASIX AX88179A`) & USB-A ports on Switch 2 in TV mode** | **Pending** | Confirmed working on Windows & Linux (`CDC-NCM`, ~`0.92 W`); needs live check on Switch 2 `23.6.0` in TV mode (both link speed and power budget stability with the `5.0 W` reserve). |
-| 3 | **Additional chargers & TVs/monitors** | **Community welcome** | Physically verified so far on Baseus 100 W GaN (`CCXFK100CE`) + Official Nintendo Switch 2 charger + Samsung 4K HDR TV (`SAM7226`). Reports with 45 W / 65 W chargers and LG/Sony/monitor setups are welcome! |
+| 1 | **Windows 11 laptop WITH and WITHOUT external 100 W PD charger on `V7-SF-HPD2`** | **PASS (Physically Validated)** | Verified on Lenovo Legion 5 `15IAH7H` (Windows 11 `26300`, RTX 3060): Dell `4K@60Hz SDR`, Samsung `4K@60Hz 10-bit HDR10` (`YCbCr 4:2:2 10bpc`) + HDMI audio, all 3× USB-A SuperSpeed (`149.54 MB/s`), `1 Gbps` Ethernet (`794.76 Mbps` concurrent with 4K60 HDMI), 10-minute soak (`121/121`), real S3 suspend/resume, and direct-vs-hub PD charging A/B proof (`+560 mWh` gained in ~70 s suspend). See [docs/11-host-compatibility-and-benchmarks.md](11-host-compatibility-and-benchmarks.md). |
+| 2 | **Gigabit Ethernet (`ASIX AX88179A`) & USB-A ports on Switch 2 (`23.6.0`) in TV mode** | **PASS (Physically Validated)** | Verified on Switch 2 `23.6.0` with Baseus 100 W PD-IN: native Wired Ethernet connection + wired USB keyboard active simultaneously with HDMI video & audio. *(Switch OS does not mount generic USB mass storage in UI; wireless mouse dongle did not respond on HOME menu.)* |
+| 3 | **macOS laptops (with & without external PD charger)** | **Pending** | Bus-powered Sink mode stays 100% stock (`2109:0103` + `FF01`); needs live macOS check with external PD-IN attached (`Source + PD3`). |
+| 4 | **Additional chargers (45 W / 65 W), TVs/monitors & > 1 h Switch 2 soak** | **Pending / Community welcome** | Physically verified so far on Baseus 100 W GaN (`CCXFK100CE`), Official Nintendo Switch 2 charger, Dell `P2725QE`, and Samsung 4K HDR TV (`SAM7226`). Long-session Switch 2 thermal stability and 45 W / 65 W charger reports are welcome! |
 
 ---
 

@@ -48,6 +48,8 @@ Physically validated on **Nintendo Switch 2 (system `23.6.0`, bottom USB-C port,
 | **Resolution & Frame Rate** | **PASS (4K@60Hz)** | Native `2160p @ 60 Hz` on TV |
 | **HDR10 Color Accuracy** | **PASS (Normal Colors)** | Switch 2 detects TV HDR, HDR calibration works, vivid non-washed-out colors on stock Realtek `"Dp1.4"` FW `2.0` |
 | **HDMI Audio & Controllers** | **PASS** | Audio and controller input work immediately |
+| **Gigabit Ethernet (`ASIX AX88179A`)** | **PASS** | Recognized natively as a **Wired Connection** (IPv4 assigned) alongside 4K HDR10 + audio on Baseus 100 W PD-IN |
+| **USB-A Host Ports (`VL822`)** | **PASS** | Wired USB keyboard powered and working in Switch 2 UI simultaneously with HDMI + Ethernet + PD-IN *(note: Switch OS does not expose USB mass storage in UI; wireless mouse dongle did not respond on HOME menu)* |
 | **Chargers Tested** | **PASS (2/2)** | Baseus 100 W GaN (`CCXFK100CE`) **and** Official Nintendo Switch 2 charger |
 | **Scenario 1: First plug (console unlocked)** | **PASS (100%)** | Direct 4K HDR10 + audio to TV |
 | **Scenario 2: Consecutive hot replugs (unlocked, 2–3×)** | **PASS (100%)** | Direct 4K HDR10 every time, no lock/unlock workaround needed |
@@ -57,6 +59,16 @@ Physically validated on **Nintendo Switch 2 (system `23.6.0`, bottom USB-C port,
 | **SPI Flash Safety (7 physical cycles)** | **PASS (7/7 attempt #1)** | Every 4 KiB sector verified on attempt #1; `VL822` untouched; stock `138.81.2.38` mirrored in `FW2` (`0x28000–0x2FFFF`) |
 
 Full chronology of all **7 physical flash iterations** (including what failed in `V6-5W`, `V6-5W-PlanB`, `V7-Diag-SW2`, `V7-Dual`, `V7-Diag-SF`, and `V7-SF-HPD`, and how each root cause was solved) is documented in **[docs/01-physical-validation-campaign.md](docs/01-physical-validation-campaign.md)**.
+
+### Cross-Host Validation Summary (`V7-SF-HPD2`)
+
+You can use the same modified hub on both your Switch 2 and a Windows 11 laptop without reflashing. Full measurements, S3 suspend logs, and direct-vs-hub USB-PD A/B power tests are in **[docs/11-host-compatibility-and-benchmarks.md](docs/11-host-compatibility-and-benchmarks.md)**:
+
+| Host | Video & Audio | USB-A & Ethernet | External PD-IN | Sleep / Suspend |
+|---|---|---|---|---|
+| **Nintendo Switch 2 (`23.6.0`)** | **PASS** — `4K@60Hz HDR10` + HDMI audio | **PASS** — Wired Gigabit Ethernet + USB keyboard active simultaneously | **PASS** — Baseus 100 W & Nintendo OEM | **PASS** while docked *(Scenario 4 edge case if plugged while locked)* |
+| **Windows 11 (`Lenovo Legion 5 15IAH7H`)** | **PASS** — Dell `4K@60Hz SDR` & Samsung `4K@60Hz 10-bit HDR10` (`YCbCr 4:2:2 10bpc`) + HDMI audio | **PASS** — All 3× USB-A SuperSpeed (`149.54 MB/s`) + `1 Gbps` Ethernet (`794.76 Mbps`) **simultaneously** with 4K60 HDMI (`0` errors, 10-min soak `121/121`) | **PASS** — Matches direct 100 W USB-C charging (`1.24 W` Quiet vs `1.20 W` direct; `+560 mWh` in ~70 s suspend) | **PASS** — Real S3 suspend/resume: 6/6 PnP, 4K60, `1 Gbps`, `exFAT` USB drive |
+| **macOS** | Pending | Pending | Pending | Pending |
 
 ---
 
@@ -173,8 +185,8 @@ We document every known edge case and untested combination openly (full details 
 
 - **Known Edge Case — Scenario 4 (plugging Switch 2 while already locked):** Unlocking on the 1st try after plugging while asleep produces no TV signal; pressing power once to sleep and waking again while connected brings up 4K HDR10 immediately.
 - **VRR Not Supported:** The Realtek `"Dp1.4"` FW `2.0` converter does not support Adaptive-Sync/VRR (`vrr_range = 0`); keep VRR disabled on Switch 2.
-- **Pending Physical Test #1 — Windows/macOS laptop WITH external PD charger plugged into PD-IN on `V7-SF-HPD2`:** Because `V7-SF-HPD2` removed the pre-`DR_SWAP` dual-profile probe (which blocked Switch 2 in `V6`/`V7-Dual`), **bus-powered Sink mode (no charger)** stays 100% stock `2109:0103`, while **Source+PD3 (with charger)** advertises `057E:2062` + `(057E, FF01)` + `DP Status Update = 0x1A`. Physical validation of `V7-SF-HPD2` on a Windows laptop **with a PD charger connected** is still pending.
-- **Pending Physical Test #2 — Gigabit Ethernet (`ASIX AX88179A`) & USB-A peripherals while docked on Switch 2:** Confirmed working on Windows/Linux, not yet tested on Switch 2 in TV mode.
+- **Pending Physical Test #1 — macOS laptops (with & without external PD charger on `V7-SF-HPD2`):** Windows 11 (`Lenovo Legion 5 15IAH7H`) with and without Baseus 100 W PD-IN is now **physically validated** (4K60 SDR & HDR10, HDMI audio, 3× USB-A SuperSpeed, Gigabit Ethernet, 10-min stability, S3 suspend/resume, and direct-vs-hub PD charging). macOS physical validation on `V7-SF-HPD2` remains pending.
+- **Pending Physical Test #2 — Long-duration (> 1 h) Switch 2 soak & additional chargers/TVs:** Wired Ethernet (`ASIX AX88179A`) and USB-A keyboard operation on Switch 2 (`23.6.0`) are now **physically validated**; multi-hour thermal stability and additional 45 W / 65 W chargers remain open for testing.
 - **Hardware Recovery Limit:** Dual-bank `FW2` protects against interrupted writes or corrupted CRC in `FW1`, **not** against a CRC-valid firmware hang, power loss during rollback, or loss of Billboard (`2109:8818`) enumeration. An external 3.3 V SPI programmer (`CH341A` verified for 3.3 V logic + SOIC-8 clip) is a USB-independent recovery path, still subject to the electrical integrity of the PCB and SPI flash IC. Neither WinUSB rollback nor external SPI programming is an unconditional guarantee of recovery.
 
 ---
@@ -194,7 +206,7 @@ Yes. On Switch 2 (`23.6.0`) connected to a Samsung 4K HDR TV (with *Input Signal
 No. The Realtek `"Dp1.4"` (FW `2.0`) converter reports `vrr_range = 0`. You must turn **VRR OFF** in Nintendo Switch 2 display settings.
 
 ### Does the modified hub still work with Windows, macOS, and Linux laptops?
-When plugged into a PC/Mac **without an external PD charger** (bus-powered Sink mode), `V7-SF-HPD2` keeps the hub's `2109:0103` identity, `FF01` SVID, and `DP Status Update` 100% stock. Behavior on a Windows/macOS laptop **with an external PD charger plugged into PD-IN** on `V7-SF-HPD2` has not yet been physically validated and is listed under pending tests.
+Yes on **Windows 11**, both **without** and **with** an external 100 W PD charger plugged into PD-IN. On a Lenovo Legion 5 (`15IAH7H`, RTX 3060) running Windows 11, `V7-SF-HPD2` was physically validated for Dell `4K@60Hz SDR`, Samsung `4K@60Hz 10-bit HDR10` (`YCbCr 4:2:2 10bpc`) + HDMI audio, simultaneous `149.54 MB/s` USB 3.2 Gen 1 + `794.76 Mbps` Gigabit Ethernet with 4K60 HDMI, 10-minute stability, real S3 suspend/resume, and USB-PD charging matching a direct 100 W connection (see [docs/11-host-compatibility-and-benchmarks.md](docs/11-host-compatibility-and-benchmarks.md)). **macOS** physical validation on `V7-SF-HPD2` is still pending.
 
 ### Which Baseus USB-C hubs are compatible, and can flashing brick my hub?
 Only **Baseus BS-OH102 (StarJoy 8-in-1)** units with exact `VL822 REV_06D4`, `Puya P25Q40H` (`JEDEC 856013`), and stock `VL103 138.81.2.38` (`SHA-256 fedf2a43...`, `CRC 0x6111`) are accepted. `sw2-oh102` refuses any other revision automatically. Flashing SPI flash always carries brick risk if power is lost or hardware differs; use strictly at your own risk.
@@ -216,7 +228,8 @@ Yes, as long as the hub remains electrically intact and enumerates Billboard `21
 8. [08 — The Complete Research Journey (56 Milestones, Dead Ends & Prototype Evolution `V1`→`V7`)](docs/08-full-research-journey.md)
 9. [09 — Community Testing, Verification & Reproduction Tutorial (Windows, Linux Live, Switch 2 & `Sim8051`)](docs/09-testing-and-verification-tutorial.md)
 10. [10 — Shared SPI WinUSB Protocol, Canary `0x07F000` Proof & `CH341A` Hardware Recovery](docs/10-spi-canary-and-recovery.md)
-11. [V7-SF-HPD2 8051 Assembly Hook Map](firmware/vl103_138_81_2_38/README.md)
+11. [11 — Cross-Host Compatibility Matrix, Windows 11 Validation & Concurrent Benchmarks (`V7-SF-HPD2`)](docs/11-host-compatibility-and-benchmarks.md)
+12. [V7-SF-HPD2 8051 Assembly Hook Map](firmware/vl103_138_81_2_38/README.md)
 
 ---
 
