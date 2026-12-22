@@ -22,7 +22,7 @@
         "name": "sw2-oh102 (Baseus BS-OH102 Switch 2 Dock Patcher)",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, Linux, macOS",
-        "softwareVersion": "0.1.0",
+        "softwareVersion": "0.1.1",
         "url": "https://gabireze.com.br/baseus-bs-oh102-switch2-dock/",
         "downloadUrl": "https://github.com/gabireze/baseus-bs-oh102-switch2-dock/releases",
         "license": "https://opensource.org/licenses/MIT",
@@ -176,7 +176,7 @@ sw2-oh102 build --input backups/bs-oh102-stock-512k.bin --output build/v7_sf_hpd
 # 3. Guarded dual-bank flash (mirrors stock to FW2 first, use at your own risk)
 sw2-oh102 flash --backup backups/bs-oh102-stock-512k.bin --image build/v7_sf_hpd2.bin --i-understand-brick-risk
 
-# 4. Restore 100% factory stock anytime
+# 4. Restore factory stock over WinUSB (while 2109:8818 is active)
 sw2-oh102 restore --backup backups/bs-oh102-stock-512k.bin --clear-fw2 --i-understand-brick-risk</code></pre>
     </section>
 

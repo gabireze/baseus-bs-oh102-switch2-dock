@@ -156,7 +156,7 @@ sw2-oh102 flash --backup backups/bs-oh102-stock-512k.bin \
 
 After `"ALL_CHECKS_PASSED": true`, unplug the hub for ~10 seconds. On your Switch 2, disable **VRR**, connect HDMI (TV *Input Signal Plus* ON) + PD charger to the hub, and plug the hub into the Switch 2's **bottom USB-C port**.
 
-### 4. Restore 100% Factory Stock Anytime (Windows)
+### 4. Restore Factory Stock Over WinUSB (Windows, While `2109:8818` Is Active)
 
 ```bash
 sw2-oh102 restore --backup backups/bs-oh102-stock-512k.bin \
@@ -175,7 +175,7 @@ We document every known edge case and untested combination openly (full details 
 - **VRR Not Supported:** The Realtek `"Dp1.4"` FW `2.0` converter does not support Adaptive-Sync/VRR (`vrr_range = 0`); keep VRR disabled on Switch 2.
 - **Pending Physical Test #1 — Windows/macOS laptop WITH external PD charger plugged into PD-IN on `V7-SF-HPD2`:** Because `V7-SF-HPD2` removed the pre-`DR_SWAP` dual-profile probe (which blocked Switch 2 in `V6`/`V7-Dual`), **bus-powered Sink mode (no charger)** stays 100% stock `2109:0103`, while **Source+PD3 (with charger)** advertises `057E:2062` + `(057E, FF01)` + `DP Status Update = 0x1A`. Physical validation of `V7-SF-HPD2` on a Windows laptop **with a PD charger connected** is still pending.
 - **Pending Physical Test #2 — Gigabit Ethernet (`ASIX AX88179A`) & USB-A peripherals while docked on Switch 2:** Confirmed working on Windows/Linux, not yet tested on Switch 2 in TV mode.
-- **Hardware Recovery Limit:** Dual-bank `FW2` protects against interrupted writes / corrupted CRC in `FW1`, **not** against a CRC-valid firmware hang. A 3.3 V SPI programmer (`CH341A` verified 3.3 V + SOIC-8 clip) is the only unconditional hardware recovery safety net.
+- **Hardware Recovery Limit:** Dual-bank `FW2` protects against interrupted writes or corrupted CRC in `FW1`, **not** against a CRC-valid firmware hang, power loss during rollback, or loss of Billboard (`2109:8818`) enumeration. An external 3.3 V SPI programmer (`CH341A` verified for 3.3 V logic + SOIC-8 clip) is a USB-independent recovery path, still subject to the electrical integrity of the PCB and SPI flash IC. Neither WinUSB rollback nor external SPI programming is an unconditional guarantee of recovery.
 
 ---
 
@@ -200,7 +200,7 @@ When plugged into a PC/Mac **without an external PD charger** (bus-powered Sink 
 Only **Baseus BS-OH102 (StarJoy 8-in-1)** units with exact `VL822 REV_06D4`, `Puya P25Q40H` (`JEDEC 856013`), and stock `VL103 138.81.2.38` (`SHA-256 fedf2a43...`, `CRC 0x6111`) are accepted. `sw2-oh102` refuses any other revision automatically. Flashing SPI flash always carries brick risk if power is lost or hardware differs; use strictly at your own risk.
 
 ### Can I revert my Baseus BS-OH102 back to factory stock firmware?
-Yes. `sw2-oh102 flash` mirrors your verified stock `138.81.2.38` image into fallback bank `FW2` (`0x28000-0x2FFFF`) before touching `FW1`, and `sw2-oh102 restore --clear-fw2` restores the hub to 100% factory stock from your `512 KiB` backup.
+Yes, as long as the hub remains electrically intact and enumerates Billboard `2109:8818`. `sw2-oh102 flash` strictly verifies the target image matches the deterministically rebuilt `V7-SF-HPD2` SHA-256 (`e63a4109...`) before writing, mirrors your verified stock `138.81.2.38` image into fallback bank `FW2` (`0x28000-0x2FFFF`) before touching `FW1`, persists failure/rollback telemetry to `--log` even on write errors, and `sw2-oh102 restore --clear-fw2` restores the hub to factory stock from your `512 KiB` backup.
 
 ---
 

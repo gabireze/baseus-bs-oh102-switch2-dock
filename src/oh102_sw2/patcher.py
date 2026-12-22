@@ -8,6 +8,7 @@ Realtek "Dp1.4" FW 2.0) with Nintendo Switch 2 (system 23.6.0) in 4K@60Hz HDR10.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from importlib import resources
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -119,8 +120,15 @@ EXPECTED_ENTRY_LABELS: Dict[str, int] = {
 }
 
 
+def load_v7_asm_source(asm_path: Path | None = None) -> str:
+    """Load `baseus_v7_sf_hpd2.asm` from an explicit path or bundled package data."""
+    if asm_path is not None:
+        return asm_path.read_text(encoding="utf-8")
+    return resources.files(__package__).joinpath("asm", "baseus_v7_sf_hpd2.asm").read_text(encoding="utf-8")
+
+
 def default_asm_path() -> Path:
-    """Locate the repository's `firmware/vl103_138_81_2_38/baseus_v7_sf_hpd2.asm` file."""
+    """Locate the repository's `firmware/vl103_138_81_2_38/baseus_v7_sf_hpd2.asm` in a git checkout."""
     candidate = (
         Path(__file__).resolve().parents[2]
         / "firmware"
@@ -187,9 +195,9 @@ def build_v7_sf_hpd2(
     """Deterministically build the hardware-validated V7-SF-HPD2 32 KiB VL103 image."""
     validate_stock_image(stock, allow_synthetic=allow_synthetic)
 
-    asm_file = asm_path or default_asm_path()
+    asm_text = load_v7_asm_source(asm_path)
     overlay, labels = assemble(
-        asm_file.read_text(encoding="utf-8"),
+        asm_text,
         allowed_ranges=((VL103_CAVE_START, VL103_CAVE_END),),
     )
 

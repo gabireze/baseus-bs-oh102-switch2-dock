@@ -74,9 +74,8 @@ def _cmd_flash(args: argparse.Namespace) -> int:
             target,
             acknowledge_brick_risk=args.i_understand_brick_risk,
             is_stock_restore=False,
+            log_path=Path(args.log) if args.log else None,
         )
-    if args.log:
-        Path(args.log).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0
 
@@ -93,9 +92,8 @@ def _cmd_restore(args: argparse.Namespace) -> int:
             acknowledge_brick_risk=args.i_understand_brick_risk,
             is_stock_restore=True,
             clear_fw2_on_stock=args.clear_fw2,
+            log_path=Path(args.log) if args.log else None,
         )
-    if args.log:
-        Path(args.log).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0
 

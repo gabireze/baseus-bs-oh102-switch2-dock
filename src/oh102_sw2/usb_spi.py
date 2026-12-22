@@ -17,7 +17,8 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
-from typing import Dict, Protocol, Tuple
+from pathlib import Path
+from typing import Dict, Optional, Protocol, Tuple
 
 from .constants import (
     EXPECTED_JEDEC_P25Q40H,
@@ -28,6 +29,7 @@ from .constants import (
     SPI_SECTOR_SIZE,
     STOCK_VL103_CRC16_USB,
     STOCK_VL103_SHA256,
+    V7_SF_HPD2_SHA256,
     VL103_FW1_END,
     VL103_FW1_START,
     VL103_FW2_END,
@@ -36,6 +38,7 @@ from .constants import (
     VL822_REGION_END,
 )
 from .crc import sha256_hex, verify_vl103_crc
+from .patcher import build_v7_sf_hpd2
 
 
 class SafetyViolationError(RuntimeError):
@@ -372,6 +375,53 @@ def write_vl103_bank_verified(
     }
 
 
+def _persist_report_safely(log_path: Optional[Path], report: Dict) -> None:
+    """Persist JSON report without ever masking an in-flight exception."""
+    if log_path is None:
+        return
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    except Exception as log_exc:
+        print(f"WARNING: Failed to persist flash audit log to {log_path}: {log_exc}", file=sys.stderr)
+
+
+def _match_approved_target(
+    stock_vl103: bytes,
+    target_32k: bytes,
+    *,
+    is_stock_restore: bool,
+    approved_targets: Optional[Dict[str, bytes]] = None,
+) -> str:
+    """Require `target_32k` to match either stock (restore) or deterministically rebuilt V7-SF-HPD2."""
+    if is_stock_restore:
+        if target_32k != stock_vl103:
+            raise SafetyViolationError(
+                "Restore target does not match the verified stock VL103 image from the backup."
+            )
+        return "stock"
+
+    candidates: Dict[str, bytes]
+    if approved_targets is not None:
+        candidates = approved_targets
+    else:
+        rebuilt, _ = build_v7_sf_hpd2(stock_vl103, allow_synthetic=False)
+        if sha256_hex(rebuilt) != V7_SF_HPD2_SHA256:
+            raise SafetyViolationError("Internal safety error: rebuilt V7-SF-HPD2 SHA-256 mismatch")
+        candidates = {"v7-sf-hpd2": rebuilt}
+
+    for pname, expected_bytes in candidates.items():
+        if target_32k == expected_bytes:
+            return pname
+
+    expected_desc = ", ".join(f"{k}={sha256_hex(v)[:12]}" for k, v in candidates.items())
+    raise SafetyViolationError(
+        "Refusing to flash unverified image: target SHA-256 "
+        f"({sha256_hex(target_32k)}) does not match the approved V7-SF-HPD2 build from your stock backup "
+        f"({expected_desc})."
+    )
+
+
 def flash_vl103_guarded(
     spi: SpiTransport,
     backup_512k: bytes,
@@ -380,57 +430,80 @@ def flash_vl103_guarded(
     acknowledge_brick_risk: bool,
     is_stock_restore: bool = False,
     clear_fw2_on_stock: bool = False,
+    log_path: Optional[Path] = None,
+    approved_targets: Optional[Dict[str, bytes]] = None,
 ) -> Dict:
-    """Execute the 4-stage guarded dual-bank VL103 flash workflow."""
-    if not acknowledge_brick_risk:
-        raise SafetyViolationError(
-            "Flashing blocked: caller must explicitly acknowledge brick risk "
-            "(--i-understand-brick-risk)."
-        )
-    if len(backup_512k) != SPI_FLASH_SIZE:
-        raise SafetyViolationError(f"Backup must be exactly {SPI_FLASH_SIZE} bytes (512 KiB)")
-    if len(target_32k) != VL103_IMAGE_SIZE:
-        raise SafetyViolationError(f"Target image must be exactly {VL103_IMAGE_SIZE} bytes (32 KiB)")
-
-    stock_vl103 = backup_512k[VL103_FW1_START:VL103_FW1_END]
-    stock_sha = sha256_hex(stock_vl103)
-    stock_crc_ok, stock_crc, _ = verify_vl103_crc(stock_vl103)
-    if not stock_crc_ok or stock_sha != STOCK_VL103_SHA256 or stock_crc != STOCK_VL103_CRC16_USB:
-        raise SafetyViolationError(
-            "Backup FW1 slice does not match verified Baseus BS-OH102 stock VL103 138.81.2.38 "
-            f"(got sha256={stock_sha}, crc=0x{stock_crc:04X}). Refusing to flash."
-        )
-
-    target_crc_ok, target_crc, _ = verify_vl103_crc(target_32k)
-    if not target_crc_ok:
-        raise SafetyViolationError("Target 32 KiB image failed CRC-16/USB validation")
-
-    t1 = time.perf_counter()
-    jedec = spi.read_jedec()
-    sr1 = spi.read_sr1()
-    sr2 = spi.read_sr2()
-    if jedec[:3] != EXPECTED_JEDEC_P25Q40H:
-        raise SafetyViolationError(f"Unexpected SPI JEDEC ID: {jedec.hex()} (expected 856013)")
-    if sr1 != 0x00 or sr2 != 0x00:
-        raise SafetyViolationError(
-            f"Unexpected SPI status registers before flash: SR1=0x{sr1:02X}, SR2=0x{sr2:02X}"
-        )
-
-    live_before = spi.read_range(0, SPI_FLASH_SIZE)
-    if live_before[:VL822_REGION_END] != backup_512k[:VL822_REGION_END]:
-        raise SafetyViolationError(
-            "ABORT: Live VL822 region (0x00000..0x1FFFF) differs from supplied 512 KiB backup!"
-        )
-    if live_before[VL103_FW2_END:] != b"\xff" * (SPI_FLASH_SIZE - VL103_FW2_END):
-        raise SafetyViolationError(
-            "ABORT: Live SPI tail (0x30000..0x7FFFF) is not 100% 0xFF!"
-        )
-
+    """Execute the 4-stage guarded dual-bank VL103 flash workflow with resilient failure logging."""
     report: Dict = {
-        "target_sha256": sha256_hex(target_32k),
-        "target_crc16_usb": f"0x{target_crc:04X}",
+        "status": "in_progress",
+        "failed_stage": None,
+        "original_error": None,
+        "rollback_attempted": False,
+        "rollback_succeeded": None,
+        "rollback_report": None,
+        "secondary_rollback_error": None,
+        "final_known_state": "unmodified_before_write",
         "is_stock_restore": is_stock_restore,
-        "stage1_preflight": {
+        "matched_profile": None,
+        "target_sha256": sha256_hex(target_32k) if target_32k else None,
+        "target_crc16_usb": None,
+    }
+    current_stage = "validation"
+    try:
+        if not acknowledge_brick_risk:
+            raise SafetyViolationError(
+                "Flashing blocked: caller must explicitly acknowledge brick risk "
+                "(--i-understand-brick-risk)."
+            )
+        if len(backup_512k) != SPI_FLASH_SIZE:
+            raise SafetyViolationError(f"Backup must be exactly {SPI_FLASH_SIZE} bytes (512 KiB)")
+        if len(target_32k) != VL103_IMAGE_SIZE:
+            raise SafetyViolationError(f"Target image must be exactly {VL103_IMAGE_SIZE} bytes (32 KiB)")
+
+        stock_vl103 = backup_512k[VL103_FW1_START:VL103_FW1_END]
+        stock_sha = sha256_hex(stock_vl103)
+        stock_crc_ok, stock_crc, _ = verify_vl103_crc(stock_vl103)
+        if not stock_crc_ok or stock_sha != STOCK_VL103_SHA256 or stock_crc != STOCK_VL103_CRC16_USB:
+            raise SafetyViolationError(
+                "Backup FW1 slice does not match verified Baseus BS-OH102 stock VL103 138.81.2.38 "
+                f"(got sha256={stock_sha}, crc=0x{stock_crc:04X}). Refusing to flash."
+            )
+
+        target_crc_ok, target_crc, _ = verify_vl103_crc(target_32k)
+        if not target_crc_ok:
+            raise SafetyViolationError("Target 32 KiB image failed CRC-16/USB validation")
+        report["target_crc16_usb"] = f"0x{target_crc:04X}"
+
+        report["matched_profile"] = _match_approved_target(
+            stock_vl103,
+            target_32k,
+            is_stock_restore=is_stock_restore,
+            approved_targets=approved_targets,
+        )
+
+        current_stage = "stage1_preflight"
+        t1 = time.perf_counter()
+        jedec = spi.read_jedec()
+        sr1 = spi.read_sr1()
+        sr2 = spi.read_sr2()
+        if jedec[:3] != EXPECTED_JEDEC_P25Q40H:
+            raise SafetyViolationError(f"Unexpected SPI JEDEC ID: {jedec.hex()} (expected 856013)")
+        if sr1 != 0x00 or sr2 != 0x00:
+            raise SafetyViolationError(
+                f"Unexpected SPI status registers before flash: SR1=0x{sr1:02X}, SR2=0x{sr2:02X}"
+            )
+
+        live_before = spi.read_range(0, SPI_FLASH_SIZE)
+        if live_before[:VL822_REGION_END] != backup_512k[:VL822_REGION_END]:
+            raise SafetyViolationError(
+                "ABORT: Live VL822 region (0x00000..0x1FFFF) differs from supplied 512 KiB backup!"
+            )
+        if live_before[VL103_FW2_END:] != b"\xff" * (SPI_FLASH_SIZE - VL103_FW2_END):
+            raise SafetyViolationError(
+                "ABORT: Live SPI tail (0x30000..0x7FFFF) is not 100% 0xFF!"
+            )
+
+        report["stage1_preflight"] = {
             "jedec_hex": jedec.hex(),
             "sr1": f"0x{sr1:02X}",
             "sr2": f"0x{sr2:02X}",
@@ -439,81 +512,119 @@ def flash_vl103_guarded(
             "live_fw1_sha256_before": sha256_hex(live_before[VL103_FW1_START:VL103_FW1_END]),
             "live_fw2_is_stock_before": live_before[VL103_FW2_START:VL103_FW2_END] == stock_vl103,
             "elapsed_ms": round((time.perf_counter() - t1) * 1000.0, 1),
-        },
-    }
+        }
 
-    if not is_stock_restore:
-        if live_before[VL103_FW2_START:VL103_FW2_END] == stock_vl103:
-            report["stage2_fw2_stock_mirror"] = {
-                "status": "already_present_and_verified",
-                "sha256": STOCK_VL103_SHA256,
-            }
-        else:
-            report["stage2_fw2_stock_mirror"] = write_vl103_bank_verified(
-                spi, VL103_FW2_START, stock_vl103, "FW2_stock_fallback"
+        current_stage = "stage2_fw2_stock_mirror"
+        if not is_stock_restore:
+            if live_before[VL103_FW2_START:VL103_FW2_END] == stock_vl103:
+                report["stage2_fw2_stock_mirror"] = {
+                    "status": "already_present_and_verified",
+                    "sha256": STOCK_VL103_SHA256,
+                }
+            else:
+                report["stage2_fw2_stock_mirror"] = write_vl103_bank_verified(
+                    spi, VL103_FW2_START, stock_vl103, "FW2_stock_fallback"
+                )
+            report["final_known_state"] = "fw2_stock_verified_before_fw1_write"
+
+        current_stage = "stage3_fw1_flash"
+        try:
+            report["stage3_fw1_flash"] = write_vl103_bank_verified(
+                spi,
+                VL103_FW1_START,
+                target_32k,
+                "FW1_stock_restore" if is_stock_restore else f"FW1_{report['matched_profile']}",
+            )
+        except Exception as exc:
+            report["failed_stage"] = current_stage
+            report["original_error"] = str(exc)
+            if not is_stock_restore:
+                report["rollback_attempted"] = True
+                try:
+                    rb_rep = write_vl103_bank_verified(
+                        spi, VL103_FW1_START, stock_vl103, "FW1_auto_rollback_stock"
+                    )
+                    report["rollback_succeeded"] = True
+                    report["rollback_report"] = rb_rep
+                    report["status"] = "failed_rolled_back"
+                    report["final_known_state"] = "fw1_rolled_back_to_stock_and_fw2_stock"
+                except Exception as rb_exc:
+                    report["rollback_succeeded"] = False
+                    report["secondary_rollback_error"] = str(rb_exc)
+                    report["status"] = "failed_rollback_failed"
+                    report["final_known_state"] = "fw1_uncertain_rollback_failed_fw2_stock_present"
+            else:
+                report["status"] = "failed"
+                report["final_known_state"] = "fw1_restore_interrupted"
+            raise
+
+        if is_stock_restore and clear_fw2_on_stock:
+            current_stage = "stage3b_fw2_clear"
+            for s_addr in range(VL103_FW2_START, VL103_FW2_END, SPI_SECTOR_SIZE):
+                spi.erase_4k_guarded(s_addr)
+            report["stage3b_fw2_erased"] = (
+                spi.read_range(VL103_FW2_START, VL103_IMAGE_SIZE) == b"\xff" * VL103_IMAGE_SIZE
             )
 
-    try:
-        report["stage3_fw1_flash"] = write_vl103_bank_verified(
-            spi,
-            VL103_FW1_START,
-            target_32k,
-            "FW1_stock_restore" if is_stock_restore else "FW1_v7_sf_hpd2",
+        current_stage = "stage4_full_512k_audit"
+        t4 = time.perf_counter()
+        live_after = spi.read_range(0, SPI_FLASH_SIZE)
+        sr1_after = spi.read_sr1()
+        sr2_after = spi.read_sr2()
+        jedec_after = spi.read_jedec()
+
+        vl822_ok = live_after[:VL822_REGION_END] == backup_512k[:VL822_REGION_END]
+        fw1_ok = live_after[VL103_FW1_START:VL103_FW1_END] == target_32k
+        if is_stock_restore and clear_fw2_on_stock:
+            fw2_ok = live_after[VL103_FW2_START:VL103_FW2_END] == b"\xff" * VL103_IMAGE_SIZE
+        elif is_stock_restore:
+            fw2_ok = live_after[VL103_FW2_START:VL103_FW2_END] in (
+                stock_vl103,
+                b"\xff" * VL103_IMAGE_SIZE,
+            )
+        else:
+            fw2_ok = live_after[VL103_FW2_START:VL103_FW2_END] == stock_vl103
+        tail_ok = live_after[VL103_FW2_END:] == b"\xff" * (SPI_FLASH_SIZE - VL103_FW2_END)
+        status_ok = (
+            sr1_after == 0x00 and sr2_after == 0x00 and jedec_after[:3] == EXPECTED_JEDEC_P25Q40H
         )
+
+        all_ok = bool(vl822_ok and fw1_ok and fw2_ok and tail_ok and status_ok)
+        report["stage4_full_512k_audit"] = {
+            "vl822_00000_1ffff_matches_backup": vl822_ok,
+            "fw1_20000_27fff_matches_target": fw1_ok,
+            "fw1_sha256": sha256_hex(live_after[VL103_FW1_START:VL103_FW1_END]),
+            "fw2_28000_2ffff_valid": fw2_ok,
+            "fw2_sha256": sha256_hex(live_after[VL103_FW2_START:VL103_FW2_END]),
+            "tail_30000_7ffff_all_ff": tail_ok,
+            "jedec_hex": jedec_after.hex(),
+            "sr1": f"0x{sr1_after:02X}",
+            "sr2": f"0x{sr2_after:02X}",
+            "full_512k_sha256": sha256_hex(live_after),
+            "elapsed_ms": round((time.perf_counter() - t4) * 1000.0, 1),
+            "ALL_CHECKS_PASSED": all_ok,
+        }
+        if not all_ok:
+            raise RuntimeError(
+                f"STAGE 4 AUDIT FAILED — DO NOT UNPLUG HUB: {json.dumps(report['stage4_full_512k_audit'])}"
+            )
+
+        report["status"] = "succeeded"
+        report["final_known_state"] = (
+            "fw1_stock_restored_fw2_erased"
+            if (is_stock_restore and clear_fw2_on_stock)
+            else ("fw1_stock_restored" if is_stock_restore else "fw1_verified_target_and_fw2_stock")
+        )
+        return report
     except Exception as exc:
-        report["stage3_error"] = str(exc)
-        if not is_stock_restore:
-            report["auto_rollback_fw1_stock"] = write_vl103_bank_verified(
-                spi, VL103_FW1_START, stock_vl103, "FW1_auto_rollback_stock"
+        if report["failed_stage"] is None:
+            report["failed_stage"] = current_stage
+        if report["original_error"] is None:
+            report["original_error"] = str(exc)
+        if report["status"] == "in_progress":
+            report["status"] = (
+                "failed_preflight" if current_stage in ("validation", "stage1_preflight") else "failed"
             )
         raise
-
-    if is_stock_restore and clear_fw2_on_stock:
-        for s_addr in range(VL103_FW2_START, VL103_FW2_END, SPI_SECTOR_SIZE):
-            spi.erase_4k_guarded(s_addr)
-        report["stage3b_fw2_erased"] = (
-            spi.read_range(VL103_FW2_START, VL103_IMAGE_SIZE) == b"\xff" * VL103_IMAGE_SIZE
-        )
-
-    t4 = time.perf_counter()
-    live_after = spi.read_range(0, SPI_FLASH_SIZE)
-    sr1_after = spi.read_sr1()
-    sr2_after = spi.read_sr2()
-    jedec_after = spi.read_jedec()
-
-    vl822_ok = live_after[:VL822_REGION_END] == backup_512k[:VL822_REGION_END]
-    fw1_ok = live_after[VL103_FW1_START:VL103_FW1_END] == target_32k
-    if is_stock_restore and clear_fw2_on_stock:
-        fw2_ok = live_after[VL103_FW2_START:VL103_FW2_END] == b"\xff" * VL103_IMAGE_SIZE
-    elif is_stock_restore:
-        fw2_ok = live_after[VL103_FW2_START:VL103_FW2_END] in (
-            stock_vl103,
-            b"\xff" * VL103_IMAGE_SIZE,
-        )
-    else:
-        fw2_ok = live_after[VL103_FW2_START:VL103_FW2_END] == stock_vl103
-    tail_ok = live_after[VL103_FW2_END:] == b"\xff" * (SPI_FLASH_SIZE - VL103_FW2_END)
-    status_ok = (
-        sr1_after == 0x00 and sr2_after == 0x00 and jedec_after[:3] == EXPECTED_JEDEC_P25Q40H
-    )
-
-    all_ok = bool(vl822_ok and fw1_ok and fw2_ok and tail_ok and status_ok)
-    report["stage4_full_512k_audit"] = {
-        "vl822_00000_1ffff_matches_backup": vl822_ok,
-        "fw1_20000_27fff_matches_target": fw1_ok,
-        "fw1_sha256": sha256_hex(live_after[VL103_FW1_START:VL103_FW1_END]),
-        "fw2_28000_2ffff_valid": fw2_ok,
-        "fw2_sha256": sha256_hex(live_after[VL103_FW2_START:VL103_FW2_END]),
-        "tail_30000_7ffff_all_ff": tail_ok,
-        "jedec_hex": jedec_after.hex(),
-        "sr1": f"0x{sr1_after:02X}",
-        "sr2": f"0x{sr2_after:02X}",
-        "full_512k_sha256": sha256_hex(live_after),
-        "elapsed_ms": round((time.perf_counter() - t4) * 1000.0, 1),
-        "ALL_CHECKS_PASSED": all_ok,
-    }
-    if not all_ok:
-        raise RuntimeError(
-            f"STAGE 4 AUDIT FAILED — DO NOT UNPLUG HUB: {json.dumps(report['stage4_full_512k_audit'])}"
-        )
-    return report
+    finally:
+        _persist_report_safely(log_path, report)

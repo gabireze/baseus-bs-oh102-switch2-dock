@@ -36,20 +36,22 @@ Across the subsequent **7 full physical `V6`–`V7` flashes**, mirroring `FW2` t
 
 ---
 
-## 3. Dual-Bank `FW2` Contingency vs. Hard Brick Scenarios
+## 3. Dual-Bank `FW2` Contingency, Flash Guards & Failure Limits
 
-| Failure Scenario | Protected by `FW2` Stock Mirror? | Recovery Method |
+Before erasing or programming any sector, `sw2-oh102 flash` deterministically rebuilds `V7-SF-HPD2` from the verified stock `138.81.2.38` slice and requires the target image bytes to match the exact approved `SHA-256` (`e63a4109...`). Arbitrary CRC-valid binaries are rejected. Structured failure and rollback telemetry (`status`, `failed_stage`, `original_error`, `rollback_attempted`, `rollback_succeeded`, `secondary_rollback_error`, `final_known_state`) is written to `--log` inside a `finally:` block without ever masking the original exception.
+
+| Failure Scenario | Protected by `FW2` Stock Mirror? | Recovery Method & Limits |
 |---|---|---|
-| Power loss or USB unplug **mid-erase / mid-write of `FW1`** | **YES** (`VL103` boot ROM detects invalid `FW1` `CRC-16/USB` and boots stock from `FW2 0x28000`, per `fwupd#2940`) | Hub still boots stock `138.81.2.38` from `FW2`; reconnect solo to Windows and run `sw2-oh102 restore` |
-| Sector write error caught by `sw2-oh102 flash` | **YES** (`sw2-oh102 flash` automatically rolls `FW1` back to stock) | Wait for auto-rollback to finish before unplugging |
-| Flashing a **CRC-valid firmware that deadlocks `VL103` after boot** | **NO** (`VL103` boot ROM loads `FW1` because CRC is valid) | External **3.3 V SPI programmer** (`CH341A` verified for 3.3 V logic + SOIC-8 clip) |
+| Power loss or USB unplug **mid-erase / mid-write of `FW1`** | **Mitigated** (`VL103` boot ROM detects invalid `FW1` `CRC-16/USB` and boots stock from `FW2 0x28000`, per `fwupd#2940`, assuming flash outside `FW1` and power rails remain intact) | Reconnect solo to Windows and run `sw2-oh102 restore` if `2109:8818` enumerates |
+| Sector write error caught by `sw2-oh102 flash` | **Mitigated** (`sw2-oh102 flash` attempts automatic `FW1` rollback to stock and persists both original and any rollback error in `--log`) | Wait for auto-rollback to finish before unplugging; inspect `--log` if rollback fails |
+| Flashing a **CRC-valid firmware that deadlocks `VL103` after boot** or loss of `2109:8818` | **NO** (`VL103` boot ROM loads `FW1` because CRC is valid) | External **3.3 V SPI programmer** (`CH341A` verified for 3.3 V logic + SOIC-8 clip), still subject to PCB and flash electrical integrity |
 | Accidentally overwriting `VL822` (`0x00000–0x1FFFF`) | **Blocked by hard address lock in `sw2-oh102`** | Never bypass `[0x20000, 0x30000)` bounds; if ever corrupted externally, reflash full `512 KiB` backup via 3.3 V SPI clip |
 
 ---
 
 ## 4. Emergency External Recovery (`CH341A` 3.3 V + SOIC-8 Clip)
 
-If a hub ever stops enumerating `2109:8818` after a bad custom experiment:
+If a hub ever stops enumerating `2109:8818` after a bad custom experiment, an external 3.3 V SPI programmer provides a USB-independent recovery path (though not an unconditional guarantee, as recovery still depends on the electrical integrity of the PCB, power rails, and `Puya P25Q40H` flash IC):
 
 1. **Verify your programmer outputs 3.3 V logic** on `VCC`, `CS`, `CLK`, `DI`, `DO` (many stock black `CH341A` boards output 5 V on signal pins unless modified — **5 V can permanently damage the 3.3 V `Puya P25Q40H`, `VL822`, and `VL103`!**).
 2. Unplug the hub completely from all USB/HDMI/PD cables, open the enclosure, locate the 8-pin SOIC-8 `Puya P25Q40H` chip, and attach the SOIC-8 test clip (pin 1 aligned).
@@ -59,4 +61,4 @@ If a hub ever stops enumerating `2109:8818` after a bad custom experiment:
    flashrom -p ch341a_spi -w backups/bs-oh102-stock-512k.bin
    flashrom -p ch341a_spi -v backups/bs-oh102-stock-512k.bin
    ```
-4. Remove the clip and test the hub solo on a PC — it will be 100% back to factory state.
+4. Remove the clip and test the hub solo on a PC to verify factory enumeration and flash contents.

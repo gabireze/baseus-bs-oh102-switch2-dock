@@ -94,7 +94,7 @@ What happens automatically:
 
 ---
 
-## Step 6 — Restoring Factory Stock Firmware Anytime
+## Step 6 — Restoring Factory Stock Firmware (While WinUSB Billboard Is Active)
 
 To revert your hub back to 100% factory stock (including erasing `FW2` back to `0xFF`):
 
@@ -114,4 +114,4 @@ Unplug the hub for ~10 seconds afterward.
 | TV shows washed-out SDR or 1080p instead of 4K HDR | Enable **Input Signal Plus** / **Enhanced HDMI** on the TV's HDMI input and verify your HDMI cable is rated `18 Gbps`+. |
 | Artifacts or blank screen when VRR is enabled on Switch 2 | Turn **VRR OFF** in Switch 2 settings (Realtek `"Dp1.4"` FW `2.0` has `vrr_range = 0`). |
 | Console charges, screen blanks, no TV image after plugging while locked | Known Scenario 4 edge case: press Power to sleep and wake once while still plugged in. |
-| Worst-case recovery (CRC-valid firmware hang) | Open enclosure, connect a **3.3 V-verified** `CH341A` + SOIC-8 clip to the `Puya P25Q40H` chip, and flash your saved `bs-oh102-stock-512k.bin` back via `flashrom`. |
+| Worst-case recovery (CRC-valid firmware hang or lost `2109:8818` enumeration) | Open enclosure, connect a **3.3 V-verified** `CH341A` + SOIC-8 clip to the `Puya P25Q40H` chip, and flash your saved `bs-oh102-stock-512k.bin` back via `flashrom` (USB-independent path, still subject to PCB and flash electrical integrity). |

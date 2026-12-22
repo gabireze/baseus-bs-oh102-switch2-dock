@@ -19,7 +19,7 @@ It is **not affiliated with, endorsed by, or sponsored by** Nintendo, Baseus, VI
 
 - Every flash and Switch 2 (`23.6.0`) test in this repository was physically validated on the **author's own Baseus BS-OH102 unit** (`VL822 06D4` + `VL103 138.81.2.38` + `Puya P25Q40H` + Realtek `"Dp1.4"` FW `2.0`), across **7 consecutive physical flash cycles** (all passing on attempt #1).
 - **No guarantee or warranty is offered for any other unit or future Switch 2 system software updates.**
-- **Dual-bank `FW2` failover limits:** Mirroring the factory image into `FW2` (`0x28000–0x2FFFF`) protects against interrupted writes / CRC-16 mismatches in `FW1`, **not** against a CRC-valid firmware image that deadlocks after boot. An external 3.3 V SPI programmer (e.g., 3.3 V-verified `CH341A` + SOIC-8 test clip) remains the only unconditional hardware recovery path.
+- **Dual-bank `FW2` failover and recovery limits:** Mirroring the factory image into `FW2` (`0x28000–0x2FFFF`) protects against interrupted writes or CRC-16 mismatches in `FW1`, **not** against a CRC-valid firmware image that deadlocks after boot, USB drops during rollback, or loss of Billboard (`2109:8818`) enumeration. An external 3.3 V SPI programmer (e.g., 3.3 V-verified `CH341A` + SOIC-8 test clip) provides a USB-independent hardware recovery path, still subject to the electrical integrity of the PCB and SPI flash IC. Neither WinUSB recovery nor external SPI programming is an unconditional guarantee.
 
 ## 4. Reporting Safety Bugs or Hardware Revisions
 

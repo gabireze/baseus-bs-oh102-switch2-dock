@@ -36,6 +36,9 @@ jobs:
       - name: Build sdist and wheel
         run: python -m build
 
+      - name: Verify built wheel and sdist in isolated environments outside repo
+        run: python scripts/verify_dist_artifacts.py --dist-dir dist
+
       - name: Generate SHA256SUMS
         run: |
           cd dist

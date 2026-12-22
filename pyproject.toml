@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "baseus-bs-oh102-switch2-dock"
-version = "0.1.0"
+version = "0.1.1"
 description = "Hardware-validated Nintendo Switch 2 (23.6.0) 4K@60Hz HDR10 dock patcher, 8051 research, and guarded dual-bank WinUSB SPI toolkit for the Baseus BS-OH102 (StarJoy 8-in-1) USB-C Hub."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -59,9 +59,13 @@ dev = [
 
 [tool.setuptools]
 package-dir = { "" = "src" }
+include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+oh102_sw2 = ["asm/*.asm"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
