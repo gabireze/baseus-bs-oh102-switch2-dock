@@ -2,6 +2,12 @@
 
 All notable changes to `baseus-bs-oh102-switch2-dock` (`sw2-oh102`) are documented in this file.
 
+## Unreleased
+
+- Document seven host-reported power menus and separate available power, system input and battery charge rate.
+- Clarify Samsung HDR and HDMI audio results, resume intervals and network benchmark limits. Correct the display summary annotation while preserving measurements.
+- Add eight offline tests against published evidence. Firmware, build inputs and runtime code are unchanged.
+
 ## [0.1.5] - 2026-12-21
 
 Maintenance, monotonic audit-sequencing, and fault-injection testing release. No firmware, 8051 assembly, hook, offset, USB-PD, or CRC changes were made; the generated `V7-SF-HPD2` firmware image remains **100% bit-for-bit identical** to the physically validated `v0.1.0` through `v0.1.4` image (`CRC-16/USB 0x2076`, `SHA-256 e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d`).

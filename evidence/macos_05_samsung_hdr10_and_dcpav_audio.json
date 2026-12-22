@@ -15,7 +15,7 @@
     "usbc_controller": "AppleHPMInterfaceType10 / AppleT8122USBXHCI (2x Thunderbolt / USB 4 ports)",
     "display_pipeline": "AppleCLCD2 / DCPAVFamilyProxy / DCPAVAudioDriver (iop-dcpext-nub)"
   },
-  "note": "Sanitized Samsung 4K HDR TV validation on macOS 26.6.2: 4K@60Hz HDR10 video PASS (maxPotentialEDR=10, normal visual colors) alongside CoreAudio/DCPAVAudioDriver HDMI audio failure (Error 1937010544 / stop).",
+  "note": "Samsung on macOS 26.6.2. 4K60 observed. Potential EDR 10 and current EDR 1 leave active HDR10 unconfirmed. Six HDMI playback failures (1937010544), cause unresolved.",
   "display_hdr10": {
     "initial_edid_product_id": "0x7222",
     "hdr_edid_product_id": "0x7226",
