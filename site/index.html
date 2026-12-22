@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baseus BS-OH102 (StarJoy 8-in-1) Nintendo Switch 2 4K@60Hz HDR10 Dock Patcher</title>
+  <meta name="description" content="Open-source V7-SF-HPD2 VL103 8051 firmware patcher and guarded dual-bank WinUSB SPI toolkit turning the Baseus BS-OH102 (StarJoy 8-in-1) into a Nintendo Switch 2 (23.6.0) 4K@60Hz HDR10 TV dock with no video-chip patch required.">
+  <link rel="canonical" href="https://gabireze.github.io/baseus-bs-oh102-switch2-dock/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Baseus BS-OH102 (StarJoy 8-in-1) Nintendo Switch 2 4K60 HDR10 Dock Patcher">
+  <meta property="og:description" content="Hardware-validated on Switch 2 OS 23.6.0: 4K@60Hz HDR10 normal colors on stock Realtek Dp1.4 FW 2.0, 7-iteration validation log, dual-bank FW2 safety, zero vendor binaries.">
+  <meta property="og:url" content="https://gabireze.github.io/baseus-bs-oh102-switch2-dock/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Baseus BS-OH102 Nintendo Switch 2 4K60 HDR10 Dock Patcher (V7-SF-HPD2)">
+  <meta name="twitter:description" content="Turn a Baseus BS-OH102 (VL822 06D4 + VL103 138.81.2.38 + Realtek Dp1.4) into a working Switch 2 23.6.0 4K60 HDR10 TV dock with open-source 8051 patches.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "sw2-oh102 (Baseus BS-OH102 Switch 2 Dock Patcher)",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows, Linux, macOS",
+        "softwareVersion": "0.1.0",
+        "url": "https://gabireze.github.io/baseus-bs-oh102-switch2-dock/",
+        "downloadUrl": "https://github.com/gabireze/baseus-bs-oh102-switch2-dock/releases",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Person",
+          "name": "Gabriel de Rezende Gonçalves",
+          "url": "https://github.com/gabireze"
+        },
+        "description": "Hardware-validated Nintendo Switch 2 (23.6.0) 4K@60Hz HDR10 dock patcher (V7-SF-HPD2), 7-iteration physical validation, and guarded dual-bank WinUSB SPI toolkit for the Baseus BS-OH102 (StarJoy 8-in-1) USB-C Hub."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does the Baseus StarJoy 8-in-1 (BS-OH102) work with Nintendo Switch 2?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Out of the box it only charges the Switch 2 with no HDMI output. After flashing the open-source V7-SF-HPD2 patch onto the hub's VIA VL103 (138.81.2.38) controller, it works as a 4K@60Hz HDR10 TV dock on Nintendo Switch 2 OS 23.6.0 (physically validated on the author's unit)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does my Baseus USB-C hub have no HDMI signal on Nintendo Switch 2?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Nintendo Switch 2 requires proprietary USB-C Power Delivery Vendor-Defined Messages (VDMs) before unlocking DisplayPort Alt Mode video output. Standard hubs do not answer those queries and fall back to charge-only mode."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the Baseus BS-OH102 support 4K@60Hz HDR10 on Switch 2 without washed-out colors?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Unlike RTD2142 hubs that require a secondary 2 MiB video-chip SPI patch, the Baseus BS-OH102's stock Realtek Dp1.4 (FW 2.0) bridge outputs 4K@60Hz HDR10 with normal, vivid colors on Switch 2 23.6.0 with no video-chip patch required."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does VRR work on Switch 2 through the Baseus BS-OH102?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The Realtek Dp1.4 (FW 2.0) bridge reports vrr_range = 0, so VRR must be turned OFF in Switch 2 display settings."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I restore my Baseus BS-OH102 back to factory stock firmware?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. sw2-oh102 flash mirrors your verified stock 138.81.2.38 firmware into fallback bank FW2 (0x28000-0x2FFFF) before modifying FW1, and sw2-oh102 restore --clear-fw2 restores your exact 512 KiB factory backup."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --ok:#3fb950; --warn:#d29922; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.65; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    header { text-align:center; padding-bottom:2rem; border-bottom:1px solid var(--border); }
+    h1 { font-size:2rem; margin:0 0 .75rem; line-height:1.25; }
+    h2 { margin-top:2.5rem; padding-bottom:.4rem; border-bottom:1px solid var(--border); font-size:1.35rem; }
+    h3 { margin-top:1.4rem; font-size:1.05rem; color:var(--accent); }
+    p.lead { color:var(--muted); max-width:780px; margin:0 auto 1.25rem; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .btns { display:flex; gap:.75rem; justify-content:center; flex-wrap:wrap; margin:1.25rem 0; }
+    .btn { display:inline-block; padding:.55rem 1rem; border-radius:6px; border:1px solid var(--border); background:var(--card); color:var(--text); font-weight:600; font-size:.92rem; }
+    .btn.primary { background:#1f6feb; border-color:#1f6feb; color:#fff; }
+    .callout { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--warn); border-radius:6px; padding:1rem 1.2rem; margin:1.25rem 0; font-size:.94rem; }
+    .ok { color:var(--ok); font-weight:600; }
+    .warn { color:var(--warn); font-weight:600; }
+    table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.92rem; background:var(--card); border-radius:6px; overflow:hidden; }
+    th, td { padding:.6rem .75rem; border:1px solid var(--border); text-align:left; vertical-align:top; }
+    th { background:#1f242c; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.88em; background:#1f242c; padding:.15rem .35rem; border-radius:4px; }
+    pre { background:#010409; border:1px solid var(--border); border-radius:6px; padding:1rem; overflow-x:auto; }
+    pre code { background:none; padding:0; }
+    footer { margin-top:3rem; padding-top:1.5rem; border-top:1px solid var(--border); color:var(--muted); font-size:.88rem; text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Baseus BS-OH102 (StarJoy 8-in-1)<br>Nintendo Switch 2 4K@60Hz HDR10 Dock Patcher</h1>
+      <p class="lead">Hardware-validated VL103 (138.81.2.38) 8051 firmware patcher (<code>V7-SF-HPD2</code>, <code>CRC 0x2076</code>), 7-iteration physical Switch 2 (<code>23.6.0</code>) validation campaign, and guarded dual-bank WinUSB SPI toolkit. Normal-color 4K@60Hz HDR10 on the stock Realtek <code>"Dp1.4"</code> FW <code>2.0</code> bridge with zero video-chip SPI patching.</p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock">View GitHub Repository</a>
+        <a class="btn" href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/04-step-by-step-guide.md">Step-by-Step Guide</a>
+        <a class="btn" href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/05-porting-to-other-vl103-hubs.md">Port to Other VL103 Hubs</a>
+        <a class="btn" href="https://gabireze.github.io/baseus-bs-oh102-research/">Hub Hardware Research</a>
+      </div>
+      <div style="margin-top:1rem;">
+        <a href="https://gitads.dev/v1/ad-track?source=gabireze%2Fbaseus-bs-oh102-switch2-dock%40github"><img src="https://gitads.dev/v1/ad-serve?source=gabireze%2Fbaseus-bs-oh102-switch2-dock%40github&report=1" alt="Sponsored by GitAds"></a>
+      </div>
+    </header>
+
+    <div class="callout">
+      <strong>Risk &amp; IP Notice:</strong> Independent, non-commercial community project not affiliated with Nintendo, Baseus, VIA Labs, or Realtek. <strong>Zero vendor firmware binaries</strong> are included; <code>sw2-oh102</code> patches a verified dump of your own hub. Flashing SPI NOR flash can permanently brick a hub if power drops or hardware differs. Validated on the author's unit on Switch 2 OS <code>23.6.0</code>; use strictly at your own risk.
+    </div>
+
+    <section id="results">
+      <h2>Validated Switch 2 (23.6.0) Results on <code>V7-SF-HPD2</code></h2>
+      <table>
+        <thead>
+          <tr><th>Scenario / Feature</th><th>Status</th><th>Physical Observation</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Resolution &amp; HDR10</td><td><span class="ok">PASS (4K@60Hz HDR10)</span></td><td>Native <code>2160p @ 60 Hz</code> HDR10 with normal, vivid colors on stock Realtek <code>"Dp1.4"</code> FW <code>2.0</code> (Samsung TV, <em>Input Signal Plus</em> ON)</td></tr>
+          <tr><td>Chargers Tested</td><td><span class="ok">PASS (2/2)</span></td><td>Baseus 100 W GaN (<code>CCXFK100CE</code>) and Official Nintendo Switch 2 AC adapter</td></tr>
+          <tr><td>Scenario 1: First plug (unlocked)</td><td><span class="ok">PASS (100%)</span></td><td>Direct 4K HDR10 + audio + controllers</td></tr>
+          <tr><td>Scenario 2: Consecutive hot replugs (unlocked)</td><td><span class="ok">PASS (100%)</span></td><td>Direct 4K HDR10 every time, no lock/unlock needed</td></tr>
+          <tr><td>Scenario 3: Sleep -&gt; Wake while docked</td><td><span class="ok">PASS (100%)</span></td><td>TV exits HDMI on sleep, returns directly to 4K HDR10 on wake</td></tr>
+          <tr><td>Scenario 4: Plug while locked -&gt; unlock</td><td><span class="warn">Known Edge Case</span></td><td>1st wake has no TV signal; 1 sleep/wake cycle while connected recovers immediately</td></tr>
+          <tr><td>VRR (Variable Refresh Rate)</td><td><span class="warn">Not Supported</span></td><td>Realtek bridge reports <code>vrr_range = 0</code>; turn VRR OFF in Switch 2 settings</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="hardware">
+      <h2>Required Exact Hardware &amp; Deterministic Hashes</h2>
+      <table>
+        <thead>
+          <tr><th>Image</th><th>Size</th><th>Exact SHA-256</th><th>CRC-16/USB</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Stock <code>VL103 138.81.2.38</code> (required input)</td><td>32 KiB</td><td><code>fedf2a43c9cf8b8dfbad6e773d9af59e6a5ff7417d53ce0b260d94f615e8fd56</code></td><td><code>0x6111</code></td></tr>
+          <tr><td><strong><code>V7-SF-HPD2</code></strong> (deterministic output)</td><td>32 KiB</td><td><code>e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d</code></td><td><code>0x2076</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="quickstart">
+      <h2>Quickstart (Zero Runtime Dependencies, No SDCC Needed)</h2>
+      <pre><code>git clone https://github.com/gabireze/baseus-bs-oh102-switch2-dock.git
+cd baseus-bs-oh102-switch2-dock
+pip install -e ".[dev]"
+pytest -v
+
+# 1. Double-verified 512 KiB backup (Windows, hub connected solo)
+sw2-oh102 dump --output backups/bs-oh102-stock-512k.bin
+
+# 2. Verify revision &amp; build V7-SF-HPD2 offline (any OS)
+sw2-oh102 verify backups/bs-oh102-stock-512k.bin
+sw2-oh102 build --input backups/bs-oh102-stock-512k.bin --output build/v7_sf_hpd2.bin
+
+# 3. Guarded dual-bank flash (mirrors stock to FW2 first, use at your own risk)
+sw2-oh102 flash --backup backups/bs-oh102-stock-512k.bin --image build/v7_sf_hpd2.bin --i-understand-brick-risk
+
+# 4. Restore 100% factory stock anytime
+sw2-oh102 restore --backup backups/bs-oh102-stock-512k.bin --clear-fw2 --i-understand-brick-risk</code></pre>
+    </section>
+
+    <section id="faq">
+      <h2>Frequently Asked Questions</h2>
+      <h3>Does the Baseus StarJoy 8-in-1 (BS-OH102) work with Nintendo Switch 2?</h3>
+      <p>Out of the box it only charges the Switch 2 with no HDMI output. After flashing <code>V7-SF-HPD2</code> onto the <code>VL103 138.81.2.38</code> controller, it works as a 4K@60Hz HDR10 TV dock on Switch 2 OS <code>23.6.0</code>.</p>
+      <h3>Does the modified hub still work with Windows, macOS, and Linux laptops?</h3>
+      <p>Without an external PD charger (bus-powered Sink mode), it remains 100% stock (<code>2109:0103</code> + <code>FF01</code>). Windows/macOS laptop behavior <em>with</em> a PD charger plugged into PD-IN on <code>V7-SF-HPD2</code> is still pending physical validation.</p>
+      <h3>Where can I read all 10 technical guides, references, and the 7-iteration failure/success log?</h3>
+      <p>All 10 Markdown monographs are in <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/tree/main/docs">docs/ on GitHub</a>, including a porting guide for other <code>VL103</code> hubs and a complete community bibliography.</p>
+    </section>
+
+    <footer>
+      <p>MIT License · Copyright &copy; 2026 Gabriel de Rezende Gonçalves · <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock">GitHub Repository</a> · <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/SECURITY.md">Security &amp; Safety Policy</a></p>
+    </footer>
+  </div>
+</body>
+</html>

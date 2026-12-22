@@ -1,0 +1,25 @@
+# Baseus BS-OH102 Nintendo Switch 2 4K@60Hz HDR10 Dock Patcher (V7-SF-HPD2)
+
+> Hardware-validated open-source VIA Labs VL103 (138.81.2.38) 8051 firmware patcher and guarded dual-bank WinUSB SPI toolkit for turning a Baseus BS-OH102 (StarJoy 8-in-1) USB-C Hub into a Nintendo Switch 2 (OS 23.6.0) 4K@60Hz HDR10 TV dock by Gabriel de Rezende Gonçalves (MIT License). Zero proprietary vendor binaries included.
+
+- Repository: https://github.com/gabireze/baseus-bs-oh102-switch2-dock
+- Website: https://gabireze.github.io/baseus-bs-oh102-switch2-dock/
+- Companion Hub Research Repo: https://github.com/gabireze/baseus-bs-oh102-research
+- Required Exact Hardware: Baseus BS-OH102 (StarJoy 8-in-1), VIA VL822 REV_06D4 (Billboard 2109:8818), Puya P25Q40H 512 KiB SPI (JEDEC 856013), Realtek "Dp1.4" FW 2.0 (SST), stock VL103 138.81.2.38 (SHA-256 fedf2a43c9cf8b8dfbad6e773d9af59e6a5ff7417d53ce0b260d94f615e8fd56, CRC-16/USB 0x6111).
+- Hardware-Validated Target: V7-SF-HPD2 (SHA-256 e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d, CRC-16/USB 0x2076).
+- Validated on Nintendo Switch 2 (23.6.0) + Samsung 4K HDR TV (Input Signal Plus ON, VRR OFF) with Baseus 100W GaN (CCXFK100CE) and Official Nintendo Switch 2 AC adapter:
+  - 4K (2160p) @ 60 Hz HDR10 with normal non-washed-out colors on stock Realtek "Dp1.4" FW 2.0 (no video-chip SPI patch required).
+  - Scenarios 1 (cold plug unlocked), 2 (hot replugs unlocked), and 3 (sleep->wake docked): 100% PASS.
+  - Scenario 4 (plug while locked -> unlock): Known edge case (1 sleep/wake cycle while connected recovers immediately).
+  - Pending tests: Windows/macOS laptop with external PD charger on V7-SF-HPD2; Gigabit Ethernet & USB-A peripherals while docked on Switch 2.
+- Docs:
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/02-root-causes-and-architecture.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/03-video-hdr10-and-audio.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/04-step-by-step-guide.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/05-porting-to-other-vl103-hubs.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/06-open-items-and-roadmap.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/07-references-and-credits.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/08-full-research-journey.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/09-testing-and-verification-tutorial.md
+  - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/10-spi-canary-and-recovery.md

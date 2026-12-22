@@ -10,7 +10,7 @@
 [![Zero Dependencies](https://img.shields.io/badge/runtime%20deps-0%20(no%20SDCC%20needed)-brightgreen)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[Validated Results](#validated-switch-2-2360-results) · [Supported Hardware](#supported-hardware-exact-revision-required) · [Quickstart](#quickstart-windows--offline-any-os) · [Known Limits](#known-limitations--pending-tests) · [Other VL103 Hubs](docs/05-porting-to-other-vl103-hubs.md) · [Documentation](#documentation)
+[Validated Results](#validated-switch-2-2360-results) · [Supported Hardware](#supported-hardware-exact-revision-required) · [Quickstart](#quickstart-windows--offline-any-os) · [FAQ](#frequently-asked-questions-faq) · [Known Limits](#known-limitations--pending-tests) · [Other VL103 Hubs](docs/05-porting-to-other-vl103-hubs.md) · [Documentation](#documentation)
 
 [![Sponsored by GitAds](https://gitads.dev/v1/ad-serve?source=gabireze%2Fbaseus-bs-oh102-switch2-dock%40github&report=1)](https://gitads.dev/v1/ad-track?source=gabireze%2Fbaseus-bs-oh102-switch2-dock%40github)
 
@@ -29,11 +29,13 @@
 
 ---
 
-## Why This Hub Is Special for Switch 2
+## Why Your Baseus Hub Charges Switch 2 Without HDMI Video (And Why This Hub Is Special)
+
+If you plug an off-the-shelf **Baseus StarJoy 8-in-1 (BS-OH102)** USB-C hub into a **Nintendo Switch 2**, the console charges normally but your TV shows **no HDMI signal**. That happens because the Switch 2 requires a proprietary USB Power Delivery (USB-PD) handshake before enabling DisplayPort Alt Mode TV output.
 
 Unlike `RTD2142`-based hubs (such as the Cable Matters `201031-BLK`, which output washed-out BT.709 HDR on Switch 2 until their 2 MiB DisplayPort bridge SPI flash is also patched), the **Baseus BS-OH102 (StarJoy 8-in-1)** contains a **Realtek `"Dp1.4"` (FW `2.0`) SST bridge** that outputs **4K (`2160p`) @ 60 Hz HDR10 with normal, vivid colors on Switch 2 (`23.6.0`) completely stock!**
 
-That means **only the 32 KiB `VIA Labs VL103` (`138.81.2.38`) USB-PD firmware** needs to be patched — directly over USB via the hub's internal Billboard interface (`2109:8818`), with automatic dual-bank **`FW2` factory contingency** and **1-command restoration** back to stock.
+That means **only the 32 KiB `VIA Labs VL103` (`138.81.2.38`) USB-PD firmware** needs to be patched, directly over USB via the hub's internal Billboard interface (`2109:8818`), with automatic dual-bank **`FW2` factory contingency** and **1-command restoration** back to stock.
 
 ---
 
@@ -174,6 +176,31 @@ We document every known edge case and untested combination openly (full details 
 - **Pending Physical Test #1 — Windows/macOS laptop WITH external PD charger plugged into PD-IN on `V7-SF-HPD2`:** Because `V7-SF-HPD2` removed the pre-`DR_SWAP` dual-profile probe (which blocked Switch 2 in `V6`/`V7-Dual`), **bus-powered Sink mode (no charger)** stays 100% stock `2109:0103`, while **Source+PD3 (with charger)** advertises `057E:2062` + `(057E, FF01)` + `DP Status Update = 0x1A`. Physical validation of `V7-SF-HPD2` on a Windows laptop **with a PD charger connected** is still pending.
 - **Pending Physical Test #2 — Gigabit Ethernet (`ASIX AX88179A`) & USB-A peripherals while docked on Switch 2:** Confirmed working on Windows/Linux, not yet tested on Switch 2 in TV mode.
 - **Hardware Recovery Limit:** Dual-bank `FW2` protects against interrupted writes / corrupted CRC in `FW1`, **not** against a CRC-valid firmware hang. A 3.3 V SPI programmer (`CH341A` verified 3.3 V + SOIC-8 clip) is the only unconditional hardware recovery safety net.
+
+---
+
+## Frequently Asked Questions (FAQ)
+
+### Does the Baseus StarJoy 8-in-1 (BS-OH102) work with Nintendo Switch 2 out of the box?
+No. Out of the box, the Baseus BS-OH102 charges the Nintendo Switch 2 but shows no HDMI signal on the TV. After flashing the open-source `V7-SF-HPD2` patch onto the hub's `VL103` (`138.81.2.38`) controller, it works as a **4K@60Hz HDR10 TV dock** on Switch 2 OS `23.6.0` (physically validated on the author's unit).
+
+### Why does my Baseus USB-C hub have no HDMI signal on Switch 2?
+The Nintendo Switch 2 checks for official dock Vendor-Defined Messages (VDMs) over USB-C Power Delivery before enabling DisplayPort Alt Mode video output. Standard laptop hubs do not answer those queries, so they fall back to charge-only mode.
+
+### Does the Baseus BS-OH102 support 4K@60Hz HDR10 on Switch 2 without washed-out colors?
+Yes. On Switch 2 (`23.6.0`) connected to a Samsung 4K HDR TV (with *Input Signal Plus* enabled), the BS-OH102's stock Realtek `"Dp1.4"` (FW `2.0`) video bridge output **4K (`2160p`) @ 60 Hz HDR10 with normal, vivid colors** without needing any firmware patch on the video chip.
+
+### Does VRR (Variable Refresh Rate) work through this hub?
+No. The Realtek `"Dp1.4"` (FW `2.0`) converter reports `vrr_range = 0`. You must turn **VRR OFF** in Nintendo Switch 2 display settings.
+
+### Does the modified hub still work with Windows, macOS, and Linux laptops?
+When plugged into a PC/Mac **without an external PD charger** (bus-powered Sink mode), `V7-SF-HPD2` keeps the hub's `2109:0103` identity, `FF01` SVID, and `DP Status Update` 100% stock. Behavior on a Windows/macOS laptop **with an external PD charger plugged into PD-IN** on `V7-SF-HPD2` has not yet been physically validated and is listed under pending tests.
+
+### Which Baseus USB-C hubs are compatible, and can flashing brick my hub?
+Only **Baseus BS-OH102 (StarJoy 8-in-1)** units with exact `VL822 REV_06D4`, `Puya P25Q40H` (`JEDEC 856013`), and stock `VL103 138.81.2.38` (`SHA-256 fedf2a43...`, `CRC 0x6111`) are accepted. `sw2-oh102` refuses any other revision automatically. Flashing SPI flash always carries brick risk if power is lost or hardware differs; use strictly at your own risk.
+
+### Can I revert my Baseus BS-OH102 back to factory stock firmware?
+Yes. `sw2-oh102 flash` mirrors your verified stock `138.81.2.38` image into fallback bank `FW2` (`0x28000-0x2FFFF`) before touching `FW1`, and `sw2-oh102 restore --clear-fw2` restores the hub to 100% factory stock from your `512 KiB` backup.
 
 ---
 
