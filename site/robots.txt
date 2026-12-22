@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://gabireze.github.io/baseus-bs-oh102-switch2-dock/sitemap.xml
+Sitemap: https://gabireze.com.br/baseus-bs-oh102-switch2-dock/sitemap.xml

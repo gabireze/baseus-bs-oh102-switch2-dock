@@ -3,7 +3,7 @@
 > Hardware-validated open-source VIA Labs VL103 (138.81.2.38) 8051 firmware patcher and guarded dual-bank WinUSB SPI toolkit for turning a Baseus BS-OH102 (StarJoy 8-in-1) USB-C Hub into a Nintendo Switch 2 (OS 23.6.0) 4K@60Hz HDR10 TV dock by Gabriel de Rezende Gonçalves (MIT License). Zero proprietary vendor binaries included.
 
 - Repository: https://github.com/gabireze/baseus-bs-oh102-switch2-dock
-- Website: https://gabireze.github.io/baseus-bs-oh102-switch2-dock/
+- Website: https://gabireze.com.br/baseus-bs-oh102-switch2-dock/
 - Companion Hub Research Repo: https://github.com/gabireze/baseus-bs-oh102-research
 - Required Exact Hardware: Baseus BS-OH102 (StarJoy 8-in-1), VIA VL822 REV_06D4 (Billboard 2109:8818), Puya P25Q40H 512 KiB SPI (JEDEC 856013), Realtek "Dp1.4" FW 2.0 (SST), stock VL103 138.81.2.38 (SHA-256 fedf2a43c9cf8b8dfbad6e773d9af59e6a5ff7417d53ce0b260d94f615e8fd56, CRC-16/USB 0x6111).
 - Hardware-Validated Target: V7-SF-HPD2 (SHA-256 e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d, CRC-16/USB 0x2076).
