@@ -23,7 +23,8 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 V7_ASM_PATH = REPO_ROOT / "firmware" / "vl103_138_81_2_38" / "baseus_v7_sf_hpd2.asm"
 
 HAS_SDAS = bool(shutil.which("sdas8051") and shutil.which("sdld"))
-HAS_S51 = bool(shutil.which("s51"))
+S51_BIN = shutil.which("ucsim_51") or shutil.which("s51")
+HAS_S51 = bool(S51_BIN)
 REQUIRE_SDCC = os.environ.get("REQUIRE_SDCC", "").strip() in ("1", "true", "TRUE", "yes")
 
 
@@ -94,8 +95,9 @@ def _run_s51(ihx_text: str, stop_addr: int, iram_range: tuple[int, int], xram_ra
             f"dump xram 0x{xram_range[0]:04x} 0x{xram_range[1]:04x}\n"
             "quit\n"
         )
+        assert S51_BIN is not None
         res = subprocess.run(
-            ["s51", "-t", "8052", str(ihx_p)],
+            [S51_BIN, "-t", "8052", str(ihx_p)],
             input=cmds,
             text=True,
             capture_output=True,
