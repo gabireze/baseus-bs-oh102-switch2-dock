@@ -11,7 +11,7 @@ In stock `138.81.2.38`, the main loop block at `0x18FB–0x1917` configures upst
 - Stock sets `bit 0x3A`, `0x41 = 0x08`, `0x44 = 0x04` (Sink-first DRP), and `0x45 = 0x03` (`Unattached.SNK`, presenting `Rd`).
 - **Why this broke Switch 2 docking (~80% failure rate in `V7-Diag-SW2`):** Because Nintendo Switch 2 is also Dual-Role Power (DRP), presenting `Rd` caused the Switch 2 to attach as Power Source first (`0x36.0 == 0`), query `Discover Identity` *before* `PR_Swap`, receive stock `2109:0103` (due to our Sink safety guard `jnb 0xe0, id_stock`), and reject TV mode — even after `PR_Swap` switched power direction and began charging the console.
 - **Fix (`s2_policy` at `0x18FB → 0x7D60`):** Adapted from `theofficialgman`'s `switch1_power.asm` to Baseus's exact register map (`bit 0x3A`, `@0x75`, `0x2F`/`0x30`, `0x41`/`0x44`/`0x45`/`0x46`). Whenever Port A is unattached (`0x46 ∈ {0x03, 0x06}`) AND Port B has negotiated a PD contract (`@0x75 == 0x05` and `0x2F | 0x30 != 0`), Port A switches to **Source-preferred DRP (`0x44 = 0x05`, `0x45 = 0x06`, `Unattached.SRC`)** — matching the official dock. Removing the charger automatically reverts to stock Sink-first (`0x44 = 0x04`, `0x45 = 0x03`).
-- **Measured impact:** Authentication jumped from ~1/5 intermittent (`V7-Diag-SW2`) to **100% deterministic** (`V7-Diag-SF`, `V7-SF-HPD`, `V7-SF-HPD2`).
+- **Measured impact:** Authentication jumped from ~1/5 intermittent (`V7-Diag-SW2`) to **6/6 consecutive successes** in `V7-Diag-SF` (3 per charger) and every attempt observed afterwards in `V7-SF-HPD` and `V7-SF-HPD2` (single unit, small manual sample).
 
 ---
 
@@ -40,7 +40,7 @@ As measured on the official Nintendo Switch 2 dock (`sap6/s2dock`), the official
 
 - On Baseus `138.81.2.38`, `dp_status_hook` (`0x0F46 → 0x7DC0`) enforces `0x1A` (HPD Low) in `Source + PD 3.0` before calling stock `0x342B`, eliminating stale HPD High across rapid replugs.
 - In bus-powered **Sink mode** (no PD charger) or **PD 2.0**, `dp_status_hook` passes straight through to stock `0x342B`.
-- Combined with `sw2_cmd23_wake` (which emits `0x1A` Low first if `0x0070.7 == 1` and HPD is already High, letting stock `bit 0x25` debounce space ~100 ms before `0x9A`), Scenarios 1, 2, and 3 all work **100% directly**.
+- Combined with `sw2_cmd23_wake` (which emits `0x1A` Low first if `0x0070.7 == 1` and HPD is already High, letting stock `bit 0x25` debounce space ~100 ms before `0x9A`), Scenarios 1, 2, and 3 worked directly on every attempt observed on the author's unit.
 
 ---
 

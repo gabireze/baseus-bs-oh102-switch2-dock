@@ -21,6 +21,9 @@
 ---
 
 > [!IMPORTANT]
+> **Independent Project · No Affiliation:** This is an independent, non-commercial interoperability research project. It is **not affiliated with, authorized, endorsed, or certified by** Nintendo, Baseus, VIA Labs, Realtek, ASIX, Puya, or Terminus. Product and company names are used only to identify compatible hardware. Nintendo Switch is a trademark of Nintendo.
+
+> [!IMPORTANT]
 > **Zero Proprietary Binaries & Companion Hardware Repo:** This repository contains **zero vendor firmware binaries** (`.bin`/`.rom`/`.cab`) and **zero vendor PDFs**. It builds the exact hardware-validated `V7-SF-HPD2` image (`CRC 0x2076`) deterministically from **a dump of your own hub** using our built-in zero-dependency 8051 assembler (no SDCC needed).
 > For the hub-only hardware teardown, SPI flash map, and standalone non-console USB-PD/DP research, see our companion repository: **[gabireze/baseus-bs-oh102-research](https://github.com/gabireze/baseus-bs-oh102-research)**.
 
@@ -46,17 +49,20 @@ Physically validated on **Nintendo Switch 2 (system `23.6.0`, bottom USB-C port,
 | Scenario / Feature | Status (`V7-SF-HPD2`) | Physical Observation |
 |---|---|---|
 | **Resolution & Frame Rate** | **PASS (4K@60Hz)** | Native `2160p @ 60 Hz` on TV |
-| **HDR10 Color Accuracy** | **PASS (Normal Colors)** | Switch 2 detects TV HDR, HDR calibration works, vivid non-washed-out colors on stock Realtek `"Dp1.4"` FW `2.0` |
+| **HDR10 Color Accuracy** | **PASS (visual)** | Switch 2 detects TV HDR and HDR calibration works; no washed-out colors were visually observed on stock Realtek `"Dp1.4"` FW `2.0` *(visual inspection only, not instrument-measured)* |
 | **HDMI Audio & Controllers** | **PASS** | Audio and controller input work immediately |
 | **Gigabit Ethernet (`ASIX AX88179A`)** | **PASS** | Recognized natively as a **Wired Connection** (IPv4 assigned) alongside 4K HDR10 + audio on Baseus 100 W PD-IN |
 | **USB-A Host Ports (`VL822`)** | **PASS** | Wired USB keyboard powered and working in Switch 2 UI simultaneously with HDMI + Ethernet + PD-IN *(note: Switch OS does not expose USB mass storage in UI; wireless mouse dongle did not respond on HOME menu)* |
 | **Chargers Tested** | **PASS (2/2)** | Baseus 100 W GaN (`CCXFK100CE`) **and** Official Nintendo Switch 2 charger |
-| **Scenario 1: First plug (console unlocked)** | **PASS (100%)** | Direct 4K HDR10 + audio to TV |
-| **Scenario 2: Consecutive hot replugs (unlocked, 2–3×)** | **PASS (100%)** | Direct 4K HDR10 every time, no lock/unlock workaround needed |
-| **Scenario 3: Sleep → Wake while docked** | **PASS (100%)** | TV leaves HDMI on sleep; returns directly to 4K HDR10 on wake |
+| **Scenario 1: First plug (console unlocked)** | **PASS (all attempts in session)** | Direct 4K HDR10 + audio to TV |
+| **Scenario 2: Consecutive hot replugs (unlocked, 2–3×)** | **PASS (2–3 of 2–3 attempts)** | Direct 4K HDR10 every time, no lock/unlock workaround needed |
+| **Scenario 3: Sleep → Wake while docked** | **PASS (all attempts in session)** | TV leaves HDMI on sleep; returns directly to 4K HDR10 on wake |
 | **Scenario 4: Plug while already locked → unlock** | **Known Edge Case** | 1st unlock gives no TV signal; **1 lock → unlock cycle while connected** recovers immediately without unplugging |
 | **VRR (Variable Refresh Rate)** | **Not Supported** | Realtek `"Dp1.4"` FW `2.0` has `vrr_range = 0` — **turn VRR OFF** in Switch 2 settings |
 | **SPI Flash Safety (7 physical cycles)** | **PASS (7/7 attempt #1)** | Every 4 KiB sector verified on attempt #1; `VL822` untouched; stock `138.81.2.38` mirrored in `FW2` (`0x28000–0x2FFFF`) |
+
+> [!NOTE]
+> **Sample size:** every physical result in this README comes from **one hub unit** (the author's) and **one console** over a small number of manual attempts per scenario (exact counts are listed in [docs/01](docs/01-physical-validation-campaign.md); the strongest repeated run is `V7-Diag-SF` with **6/6** consecutive authentications). These results demonstrate functional feasibility on this unit, **not** population-level reliability across production batches.
 
 Full chronology of all **7 physical flash iterations** (including what failed in `V6-5W`, `V6-5W-PlanB`, `V7-Diag-SW2`, `V7-Dual`, `V7-Diag-SF`, and `V7-SF-HPD`, and how each root cause was solved) is documented in **[docs/01-physical-validation-campaign.md](docs/01-physical-validation-campaign.md)**.
 
@@ -103,7 +109,7 @@ flowchart LR
     subgraph Hub["Baseus BS-OH102 (StarJoy 8-in-1)"]
         VL103["VIA Labs VL103 (8051)<br/>FW1: V7-SF-HPD2 (0x2076)<br/>FW2: Stock 138.81.2.38 (0x6111)"]
         VL822["VIA Labs VL822 (06D4)<br/>Untouched Stock (0x00000..0x1FFFF)<br/>Billboard 2109:8818 (WinUSB SPI)"]
-        RTK["Realtek 'Dp1.4' FW 2.0<br/>Stock (No Patch Needed!)<br/>4K@60Hz HDR10 Normal Colors"]
+        RTK["Realtek 'Dp1.4' FW 2.0<br/>Stock (No Patch Needed)<br/>4K@60Hz HDR10"]
     end
 
     TV["4K HDR TV (HDMI 2.0b)<br/>Input Signal Plus ON"]
@@ -116,7 +122,7 @@ flowchart LR
 
 Inside the `VL103 138.81.2.38` 8051 firmware, `V7-SF-HPD2` installs **11 guarded hooks** and **1,907 bytes** in the erased `0x7000–0x7FFE` code cave:
 
-1. **Source-First Port A DRP Policy (`0x18FB → 0x7D60`, `s2_policy`):** Fixes the stock Sink-first DRP race so the hub advertises `Unattached.SRC` (`0x44=0x05, 0x45=0x06`) whenever external PD power is active, lifting authentication reliability from ~20% to **100%**.
+1. **Source-First Port A DRP Policy (`0x18FB → 0x7D60`, `s2_policy`):** Fixes the stock Sink-first DRP race so the hub advertises `Unattached.SRC` (`0x44=0x05, 0x45=0x06`) whenever external PD power is active, taking authentication from ~1 in 5 attempts (`V7-Diag-SW2`) to **6/6 consecutive attempts** (`V7-Diag-SF`, 3 per charger) and every attempt observed afterwards on this unit.
 2. **Official Switch 2 Dock Identity & 6-Stage VDM Responder (`0x0C99`, `0x0D19`, `0x5B3A`):** Advertises `057E:2062`, SVIDs `(057E, FF01)`, and responds to Nintendo `057E` Structured & Unstructured VDMs (including `0x02 = 0003006E`, `0x04`/`0x06`, and `0x23(1)`/`0x23(0)`/`0x20` Sleep/Wake). In **bus-powered Sink mode** (no charger attached, e.g. Windows/Mac solo), stays **100% stock `2109:0103` + `FF01`**.
 3. **Clean `DP Status Update` (`0x0F46 → 0x7DC0`) + `300 ms` HPD-Gate Safe Pump (`0x13C3 → 0x7700 / 0x7630`):** Solves our key Baseus `138.81.2.38` discovery — stock `0x1451–0x1457` silently discards `DP Attention` (`CLR 0x1B`) while `XDATA[0x0070].7 == 0` during the first `300 ms` after `DP Configure`. Holding `SLEEP_WAKE_PEND` until `XDATA[0x0070].7 == 1` and `bit 0x25 == 1` fixed hot replugs cleanly.
 4. **15.0 V `>= 2.60 A` 5.0 W Hub Power Reserve (`0x2FCC`/`0x2FD3 → 0x7B40`):** Advertises `15.0 V / 2.67 A` (~40 W) on 45 W+ chargers and preserves `>= 15.0 V / 2.60 A` on 39 W chargers, while leaving `5 V`, `9 V`, `20 V`, and `< 2.60 A` `15 V` PDOs 100% stock.
@@ -126,6 +132,9 @@ Inside the `VL103 138.81.2.38` 8051 firmware, `V7-SF-HPD2` installs **11 guarded
 ## Quickstart (Windows + Offline Any OS)
 
 Requires **Python 3.10+** (zero third-party runtime dependencies; no SDCC compiler needed).
+
+> [!NOTE]
+> **Tooling OS support vs. physical compatibility:** the offline commands (`verify`, `build`, `inspect`, `pytest`) run on Windows, Linux, and macOS. The hardware commands (`dump`, `flash`, `restore`) are **Windows-only** (`winusb.dll`). This is separate from which hosts the *modified hub* has been physically tested with (see the cross-host table above: Switch 2 and Windows 11 tested; macOS and Linux with `V7-SF-HPD2` not yet tested).
 
 ```bash
 git clone https://github.com/gabireze/baseus-bs-oh102-switch2-dock.git
@@ -200,7 +209,7 @@ No. Out of the box, the Baseus BS-OH102 charges the Nintendo Switch 2 but shows 
 The Nintendo Switch 2 checks for official dock Vendor-Defined Messages (VDMs) over USB-C Power Delivery before enabling DisplayPort Alt Mode video output. Standard laptop hubs do not answer those queries, so they fall back to charge-only mode.
 
 ### Does the Baseus BS-OH102 support 4K@60Hz HDR10 on Switch 2 without washed-out colors?
-Yes. On Switch 2 (`23.6.0`) connected to a Samsung 4K HDR TV (with *Input Signal Plus* enabled), the BS-OH102's stock Realtek `"Dp1.4"` (FW `2.0`) video bridge output **4K (`2160p`) @ 60 Hz HDR10 with normal, vivid colors** without needing any firmware patch on the video chip.
+On the author's unit, yes. On Switch 2 (`23.6.0`) connected to a Samsung 4K HDR TV (with *Input Signal Plus* enabled), the BS-OH102's stock Realtek `"Dp1.4"` (FW `2.0`) video bridge output **4K (`2160p`) @ 60 Hz HDR10** with no washed-out colors visible to the eye, without any firmware patch on the video chip. Color accuracy was judged visually (not with an HDMI analyzer or colorimeter).
 
 ### Does VRR (Variable Refresh Rate) work through this hub?
 No. The Realtek `"Dp1.4"` (FW `2.0`) converter reports `vrr_range = 0`. You must turn **VRR OFF** in Nintendo Switch 2 display settings.
@@ -229,7 +238,8 @@ Yes, as long as the hub remains electrically intact and enumerates Billboard `21
 9. [09 — Community Testing, Verification & Reproduction Tutorial (Windows, Linux Live, Switch 2 & `Sim8051`)](docs/09-testing-and-verification-tutorial.md)
 10. [10 — Shared SPI WinUSB Protocol, Canary `0x07F000` Proof & `CH341A` Hardware Recovery](docs/10-spi-canary-and-recovery.md)
 11. [11 — Cross-Host Compatibility Matrix, Windows 11 Validation & Concurrent Benchmarks (`V7-SF-HPD2`)](docs/11-host-compatibility-and-benchmarks.md)
-12. [V7-SF-HPD2 8051 Assembly Hook Map](firmware/vl103_138_81_2_38/README.md)
+12. [Sanitized Primary Evidence Bundle (`evidence/`: Flash Log, DPCD, EDID, ELD, Benchmarks, S3 & PD A/B)](evidence/README.md)
+13. [V7-SF-HPD2 8051 Assembly Hook Map](firmware/vl103_138_81_2_38/README.md)
 
 ---
 

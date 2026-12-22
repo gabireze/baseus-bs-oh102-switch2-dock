@@ -37,7 +37,7 @@ sudo dd if=/dev/drm_dp_aux0 bs=1 skip=$((0x500)) count=16 status=none | xxd
 sudo dd if=/dev/drm_dp_aux0 bs=1 skip=$((0x000)) count=16 status=none | xxd
 ```
 
-- **Realtek `"Dp1.4"` (OUI `00:E0:4C`, FW `2.0`, `RTD2172`-class SST):** Works out-of-the-box for 4K@60Hz HDR10 with normal colors on Switch 2 — **no video-chip patch needed!**
+- **Realtek `"Dp1.4"` (OUI `00:E0:4C`, FW `2.0`, SST, inferred `RTD2172`-class):** Worked out-of-the-box for 4K@60Hz HDR10 with no visible wash-out on Switch 2 (author's unit) — **no video-chip patch needed!**
 - **Realtek `RTD2142` (MST, e.g., Cable Matters `201031-BLK`):** Outputs washed-out BT.709 HDR on Switch 2 unless you also apply the `RTD2142` AVI InfoFrame patch from `mkopec/switch2-hub-patcher`.
 
 ---

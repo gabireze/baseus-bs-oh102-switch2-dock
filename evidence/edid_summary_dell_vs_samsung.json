@@ -1,0 +1,60 @@
+{
+  "utc": "2026-12-21T19:04:00Z",
+  "note": "Resumo tecnico dos EDIDs observados no Linux 7.0.0-30-generic (sem numeros de serie).",
+  "captures": [
+    {
+      "label": "DELL P2725QE via Baseus BS-OH102 (card1-DP-2)",
+      "edid_bytes": 256,
+      "preferred_mode": "3840x2160@60.00Hz (521.28 MHz)",
+      "cea_dtds": [
+        "1920x1080@100.00Hz",
+        "3840x2160@29.98Hz",
+        "2560x1440@99.95Hz"
+      ],
+      "hdmi_forum_vsdb_max_tmds_mhz": 600,
+      "scdc": true,
+      "ycbcr420_deep_color_10_12bit": true,
+      "colorimetry_bt2020_rgb": false,
+      "colorimetry_bt2020_ycc": false,
+      "hdr_pq_hdr10": false,
+      "hdr_hlg": false,
+      "hdr10_plus": false,
+      "audio_capable": false,
+      "dp_link_observed": "HBR3 x 2 lanes (1E 82), locked (77/01)"
+    },
+    {
+      "label": "TV SAMSUNG direto no notebook (card1-HDMI-A-1, sem Input Signal Plus na entrada)",
+      "edid_bytes": 256,
+      "preferred_mode": "3840x2160@30.00Hz (297.00 MHz)",
+      "hdmi_forum_vsdb_max_tmds_mhz": null,
+      "colorimetry_bt2020_rgb": false,
+      "colorimetry_bt2020_ycc": false,
+      "hdr_pq_hdr10": true,
+      "hdr_hlg": true,
+      "hdr10_plus": true,
+      "audio_capable": true
+    },
+    {
+      "label": "TV SAMSUNG via Baseus BS-OH102 (card1-DP-2, Input Signal Plus ativo)",
+      "edid_bytes": 256,
+      "preferred_mode": "3840x2160@60.00Hz (527.85 MHz)",
+      "hdmi_forum_vsdb_max_tmds_mhz": 600,
+      "scdc": true,
+      "ycbcr420_deep_color_10_12bit": true,
+      "colorimetry_bt2020_rgb": true,
+      "colorimetry_bt2020_ycc": true,
+      "hdr_pq_hdr10": true,
+      "hdr_hlg": true,
+      "hdr10_plus": true,
+      "audio_capable": true,
+      "audio_eld_formats": [
+        "LPCM 6ch 192kHz/24bit",
+        "LPCM 2ch",
+        "AC-3 6ch",
+        "E-AC-3/DD+ 8ch",
+        "Dolby TrueHD 8ch 192kHz"
+      ],
+      "dp_link_observed": "HBR3 x 2 lanes (1E 82), locked (77/01)"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ One of the biggest practical advantages of the **Baseus BS-OH102** over other `V
 
 Measured read-only via `/dev/drm_dp_aux1` on Ubuntu 26.04.1 LTS Live (`kernel 7.0.0-30-generic`):
 
-- **Vendor OUI / ID:** `00:E0:4C` (Realtek), Device ID `"Dp1.4"`, HW `0x30`, FW `2.0` (`0x00510 = 0x28`), `RTD2172`-class SST architecture (not `RTD2142` MST).
+- **Vendor OUI / ID:** `00:E0:4C` (Realtek), Device ID `"Dp1.4"`, HW `0x30`, FW `2.0` (`0x00510 = 0x28`), SST architecture (not `RTD2142` MST). *The exact part number is **inferred** as `RTD2172`-class from DPCD capabilities; it was not confirmed by reading the chip marking.*
 - **DisplayPort Link:** `DP 1.4 HBR3` (`8.1 Gbps/lane`) × `MAX_LANE_COUNT = 2` (`12.96 Gbps` effective payload, Pin Assignment D — leaves 2 high-speed lanes free for `10 Gbps` USB 3.2 Gen 2).
 - **HDMI Downstream:** HDMI 2.0b `600 MHz` TMDS, up to `12 bpc`, `VSC_SDP_EXT_FOR_COLORIMETRY = 1` (`0x02210 = 0x08`).
 - **HDCP:** **HDCP 1.4 Repeater** (`0x68028 = 0x03`) + **HDCP 2.2/2.3 Repeater** (`0x6921D = 02 00 03`).

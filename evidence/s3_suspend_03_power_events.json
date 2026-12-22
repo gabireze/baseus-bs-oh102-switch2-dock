@@ -1,0 +1,30 @@
+{
+  "before_utc": "2026-12-22T14:32:08Z",
+  "after_utc": "2026-12-22T14:40:01Z",
+  "pnp_exact_match": true,
+  "e_drive_readable": true,
+  "e_drive_top_level_entries": 1,
+  "battery_mwh_before": 38100,
+  "battery_mwh_after": 38660,
+  "battery_mwh_delta": 560,
+  "power_events": [
+    {
+      "time_utc": "2026-12-22T14:39:05Z",
+      "Id": 1,
+      "ProviderName": "Microsoft-Windows-Power-Troubleshooter",
+      "Message": "O sistema continuou após retornar do modo de suspensão.\r\n\r\nHora da Suspensão: ‎2026‎-‎12‎-‎22T14:37:53.450769400Z\r\nHora da Ativação: ‎2026‎-‎12‎-‎22T14:39:03.906999700Z\r\n\r\nAtivar Origem: Device -USB4(TM) Host Router (Microsoft)"
+    },
+    {
+      "time_utc": "2026-12-22T14:38:00Z",
+      "Id": 107,
+      "ProviderName": "Microsoft-Windows-Kernel-Power",
+      "Message": "O sistema saiu do modo de suspensão."
+    },
+    {
+      "time_utc": "2026-12-22T14:37:56Z",
+      "Id": 42,
+      "ProviderName": "Microsoft-Windows-Kernel-Power",
+      "Message": "O sistema está entrando em suspensão.\r\n\r\nMotivo da Suspensão: Application API"
+    }
+  ]
+}

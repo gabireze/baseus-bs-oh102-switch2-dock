@@ -1,0 +1,36 @@
+# /proc/asound/card1/eld#0.0 (2026-12-21T19:04Z, TV SAMSUNG via Baseus BS-OH102)
+monitor_present		1
+eld_valid		1
+codec_pin_nid		0x4
+codec_dev_id		0x0
+codec_cvt_nid		0x8
+monitor_name		SAMSUNG
+connection_type		DisplayPort
+eld_version		[0x2] CEA-861D or below
+edid_version		[0x3] CEA-861-B, C or D
+manufacture_id		0x2d4c
+product_id		0x7226
+port_id			0x0
+support_hdcp		0
+support_ai		1
+audio_sync_delay	0
+speakers		[0xf] FL/FR LFE FC RL/RR
+sad_count		5
+sad0_coding_type	[0x1] LPCM
+sad0_channels		6
+sad0_rates		[0x14e0] 32000 44100 48000 96000 192000
+sad0_bits		[0xe] 16 20 24
+sad1_coding_type	[0x1] LPCM
+sad1_channels		2
+sad1_rates		[0xe0] 32000 44100 48000
+sad1_bits		[0xe] 16 20 24
+sad2_coding_type	[0x2] AC-3
+sad2_channels		6
+sad2_rates		[0xe0] 32000 44100 48000
+sad2_max_bitrate	640000
+sad3_coding_type	[0xa] E-AC-3/DD+ (Dolby Digital Plus)
+sad3_channels		8
+sad3_rates		[0xe0] 32000 44100 48000
+sad4_coding_type	[0xc] MLP (Dolby TrueHD)
+sad4_channels		8
+sad4_rates		[0x1480] 48000 96000 192000

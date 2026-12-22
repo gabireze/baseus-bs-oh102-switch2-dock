@@ -1,0 +1,117 @@
+{
+  "label": "samsung_initial",
+  "timestamp_utc": "2026-12-22T14:49:45Z",
+  "display_config": [
+    {
+      "gdi_device": "\\\\.\\DISPLAY1",
+      "friendly_name": "SAMSUNG",
+      "output_technology": "DISPLAYPORT_EXTERNAL",
+      "edid_mfg_id_hex": "0x2D4C",
+      "edid_product_code_hex": "0x7222",
+      "refresh_rate_hz": 60.0,
+      "refresh_rational": [
+        60,
+        1
+      ],
+      "source_mode": {
+        "width": 3840,
+        "height": 2160,
+        "pixel_format": 4
+      },
+      "advanced_color": {
+        "raw_flags": 5,
+        "advanced_color_supported": true,
+        "advanced_color_enabled": false,
+        "wide_color_enforced": true,
+        "advanced_color_force_disabled": false,
+        "color_encoding_id": 3,
+        "color_encoding": "YCBCR420",
+        "bits_per_color_channel": 8
+      },
+      "sdr_white_level_nits": 80.0
+    }
+  ],
+  "wmi_monitors": [
+    {
+      "manufacturer": "BOE",
+      "name": "\u0000",
+      "product_code": "0AE3",
+      "year": 2021,
+      "active": true
+    },
+    {
+      "manufacturer": "SAM",
+      "name": "SAMSUNG",
+      "product_code": "7222",
+      "year": 2022,
+      "active": true
+    }
+  ],
+  "pnp_devices": [
+    {
+      "Class": "MEDIA",
+      "Status": "OK",
+      "FriendlyName": "NVIDIA High Definition Audio",
+      "IdPrefix": "HDAUDIO\\\\FUNC_01&VEN_10DE&DEV_009F&SUBSYS_FFFFFFFF&REV_1001"
+    },
+    {
+      "Class": "Monitor",
+      "Status": "OK",
+      "FriendlyName": "Generic Monitor (SAMSUNG)",
+      "IdPrefix": "DISPLAY\\\\SAM7222"
+    },
+    {
+      "Class": "USB",
+      "Status": "OK",
+      "FriendlyName": "Generic USB Hub",
+      "IdPrefix": "VID_2109&PID_2822"
+    },
+    {
+      "Class": "USBDevice",
+      "Status": "OK",
+      "FriendlyName": "USB Billboard Device   ",
+      "IdPrefix": "VID_2109&PID_8818"
+    },
+    {
+      "Class": "Monitor",
+      "Status": "OK",
+      "FriendlyName": "Integrated Monitor",
+      "IdPrefix": "DISPLAY\\\\BOE0AE3"
+    },
+    {
+      "Class": "Net",
+      "Status": "OK",
+      "FriendlyName": "ASIX AX88179 USB 3.0 to Gigabit Ethernet Adapter",
+      "IdPrefix": "VID_0B95&PID_1790"
+    },
+    {
+      "Class": "USB",
+      "Status": "OK",
+      "FriendlyName": "Generic USB Hub",
+      "IdPrefix": "VID_1A40&PID_0101"
+    },
+    {
+      "Class": "AudioEndpoint",
+      "Status": "OK",
+      "FriendlyName": "SAMSUNG (NVIDIA High Definition Audio)",
+      "IdPrefix": "SWD\\\\MMDEVAPI"
+    },
+    {
+      "Class": "USB",
+      "Status": "OK",
+      "FriendlyName": "Generic SuperSpeed USB Hub",
+      "IdPrefix": "VID_2109&PID_0822"
+    }
+  ],
+  "battery": {
+    "power_online": true,
+    "charging": true,
+    "discharging": false,
+    "charge_rate_mw": 3028,
+    "discharge_rate_mw": 0,
+    "remaining_mwh": 36420,
+    "voltage_mv": 16024,
+    "pct": 65,
+    "battery_status_code": 2
+  }
+}

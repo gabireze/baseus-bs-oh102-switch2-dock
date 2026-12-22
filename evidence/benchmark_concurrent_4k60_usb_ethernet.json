@@ -1,0 +1,66 @@
+{
+  "time": "2026-12-22T01:45:37.366948-03:00",
+  "adapter": "ASIX Ethernet 4",
+  "volume": "E:",
+  "blockBytes": 4194304,
+  "issues": [],
+  "solo": {
+    "samples": [
+      {
+        "offsetMiB": 1024,
+        "bytes": 268435456,
+        "seconds": 1.7890392999979667,
+        "MBps": 150.04447135415364,
+        "httpsBytes": 0,
+        "MbpsHTTPS": 0.0
+      },
+      {
+        "offsetMiB": 1280,
+        "bytes": 268435456,
+        "seconds": 1.8043190999960643,
+        "MBps": 148.77382609350283,
+        "httpsBytes": 0,
+        "MbpsHTTPS": 0.0
+      },
+      {
+        "offsetMiB": 1536,
+        "bytes": 268435456,
+        "seconds": 1.819384500005981,
+        "MBps": 147.5419055175624,
+        "httpsBytes": 0,
+        "MbpsHTTPS": 0.0
+      }
+    ],
+    "MBps": 148.77971905888938
+  },
+  "concurrent": {
+    "samples": [
+      {
+        "offsetMiB": 1024,
+        "bytes": 268435456,
+        "seconds": 1.7851311999984318,
+        "MBps": 150.3729563408201,
+        "httpsBytes": 173068672,
+        "MbpsHTTPS": 775.6009059733068
+      },
+      {
+        "offsetMiB": 1280,
+        "bytes": 268435456,
+        "seconds": 1.7982802000042284,
+        "MBps": 149.27343135923357,
+        "httpsBytes": 182567424,
+        "MbpsHTTPS": 812.1867726712254
+      },
+      {
+        "offsetMiB": 1536,
+        "bytes": 268435456,
+        "seconds": 1.8018407999988995,
+        "MBps": 148.9784535904415,
+        "httpsBytes": 179360128,
+        "MbpsHTTPS": 796.3417323000325
+      }
+    ],
+    "MBps": 149.53921155257441
+  },
+  "httpsTotal": 536175872
+}

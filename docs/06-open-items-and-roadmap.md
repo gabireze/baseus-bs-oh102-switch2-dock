@@ -1,6 +1,6 @@
 # 06 — Open Items, Pending Physical Tests & Roadmap
 
-We keep this list 100% transparent so users and contributors know exactly what has already been physically proven and what still needs testing or engineering.
+We keep this list fully transparent so users and contributors know exactly what has already been physically proven and what still needs testing or engineering.
 
 ---
 
@@ -20,7 +20,7 @@ We keep this list 100% transparent so users and contributors know exactly what h
 ### Priority A — Scenario 4 (Plugging Switch 2 While Already Locked → Unlocking)
 - **Observed on `V7-SF-HPD2`:** When the Switch 2 is plugged into the hub while already asleep/locked, waking it on the first try does not bring up the TV; putting it back to sleep once and waking it again while connected immediately brings up 4K HDR10.
 - **Likely cause [Hypothesis]:** While asleep on initial attach, Switch 2 either delays `0x23(0)` until wake (at which point `XDATA[0x0070].7 == 1`, triggering `sw2_cmd23_wake`'s `0x1A -> ~100 ms -> 0x9A` pulse) or skips a re-training step if `DP Status Update` / `DP Configure` ran before unlock.
-- **Best diagnostic:** A USB-PD CC capture (`CY4500` / `KM003C` / `FNB58`) comparing Scenario 3 (sleep while docked → wake, which passes 100%) vs. Scenario 4 (plug while locked → wake) will pinpoint the exact VDM/HPD timing delta.
+- **Best diagnostic:** A USB-PD CC capture (`CY4500` / `KM003C` / `FNB58`) comparing Scenario 3 (sleep while docked → wake, which passed on every attempt observed) vs. Scenario 4 (plug while locked → wake) will pinpoint the exact VDM/HPD timing delta.
 
 ### Priority B — Optional `V8-Dual` (Laptop-With-Charger Dual-Profile Identity)
 - Only needed if Pending Test #1 reveals any laptop/host that dislikes `057E:2062` or `DP Status Update = 0x1A` when an external PD charger is attached.

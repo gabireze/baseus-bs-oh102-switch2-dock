@@ -1,0 +1,103 @@
+{
+  "target": "v7-sf-hpd2",
+  "target_sha256": "e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d",
+  "target_crc16_usb": "0x2076",
+  "device": {
+    "service": "WINUSB",
+    "parent_verified_rev_06d4": true
+  },
+  "stage1_preflight": {
+    "jedec_hex": "85601385",
+    "sr1": "0x00",
+    "sr2": "0x00",
+    "vl822_region_matches_backup": true,
+    "tail_30000_7ffff_all_ff": true,
+    "live_fw1_sha256_before": "910fd7b51d2d644aab7515a477aadd6e49c10a7394c80edea88d01cc98e7b443",
+    "live_fw2_all_ff_before": false,
+    "live_fw2_is_stock_before": true,
+    "elapsed_ms": 3069.4
+  },
+  "stage2_fw2_stock_mirror": {
+    "status": "already_present_and_verified",
+    "sha256": "fedf2a43c9cf8b8dfbad6e773d9af59e6a5ff7417d53ce0b260d94f615e8fd56"
+  },
+  "stage3_fw1_flash": {
+    "label": "FW1_v7-sf-hpd2",
+    "base": "0x020000",
+    "sha256": "e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d",
+    "crc16_usb": "0x2076",
+    "elapsed_ms": 2610.1,
+    "sectors": [
+      {
+        "sector": "0x020000",
+        "attempts": 1,
+        "erase_ms": 17.59,
+        "programmed_64b_blocks": 64,
+        "verified": true
+      },
+      {
+        "sector": "0x021000",
+        "attempts": 1,
+        "erase_ms": 17.63,
+        "programmed_64b_blocks": 64,
+        "verified": true
+      },
+      {
+        "sector": "0x022000",
+        "attempts": 1,
+        "erase_ms": 18.34,
+        "programmed_64b_blocks": 64,
+        "verified": true
+      },
+      {
+        "sector": "0x023000",
+        "attempts": 1,
+        "erase_ms": 18.32,
+        "programmed_64b_blocks": 64,
+        "verified": true
+      },
+      {
+        "sector": "0x024000",
+        "attempts": 1,
+        "erase_ms": 17.1,
+        "programmed_64b_blocks": 64,
+        "verified": true
+      },
+      {
+        "sector": "0x025000",
+        "attempts": 1,
+        "erase_ms": 17.44,
+        "programmed_64b_blocks": 64,
+        "verified": true
+      },
+      {
+        "sector": "0x026000",
+        "attempts": 1,
+        "erase_ms": 17.23,
+        "programmed_64b_blocks": 49,
+        "verified": true
+      },
+      {
+        "sector": "0x027000",
+        "attempts": 1,
+        "erase_ms": 18.53,
+        "programmed_64b_blocks": 42,
+        "verified": true
+      }
+    ]
+  },
+  "stage4_full_512k_audit": {
+    "vl822_00000_1ffff_matches_backup": true,
+    "fw1_20000_27fff_matches_target": true,
+    "fw1_sha256": "e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d",
+    "fw2_28000_2ffff_valid": true,
+    "fw2_sha256": "fedf2a43c9cf8b8dfbad6e773d9af59e6a5ff7417d53ce0b260d94f615e8fd56",
+    "tail_30000_7ffff_all_ff": true,
+    "jedec_hex": "85601385",
+    "sr1": "0x00",
+    "sr2": "0x00",
+    "full_512k_sha256": "6a3f65d15f54bb384d93a91e8a0ad60176bec5ba8e2cea1c0ba97ddc43a7494d",
+    "elapsed_ms": 3051.6,
+    "ALL_CHECKS_PASSED": true
+  }
+}

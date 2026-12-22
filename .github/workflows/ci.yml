@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.10", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
 
     steps:
       - name: Checkout repository
@@ -47,7 +47,15 @@ jobs:
       - name: Verify zero proprietary binaries in repository
         shell: bash
         run: |
-          if find . -maxdepth 4 \( -name "*.bin" -o -name "*.rom" -o -name "*.cab" -o -name "*.pdf" \) -not -path "./.git/*" | grep -q .; then
+          if git ls-files | grep -iE '\.(bin|rom|cab|hex|img|pdf)$'; then
             echo "ERROR: Proprietary or binary firmware artifacts must not be committed!"
             exit 1
           fi
+          python -c '
+import pathlib, subprocess, sys
+files = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
+bad = [f for f in files if f and pathlib.Path(f).stat().st_size in (32768, 524288)]
+if bad:
+    print("ERROR: Tracked file matches VL103 (32 KiB) or SPI (512 KiB) image size:", bad)
+    sys.exit(1)
+'

@@ -1,0 +1,132 @@
+{
+  "pnp_devices": [
+    {
+      "status": "OK",
+      "class": "USB",
+      "friendly_name": "Generic USB Hub",
+      "vid_pid": "VID_2109&PID_2822"
+    },
+    {
+      "status": "OK",
+      "class": "DiskDrive",
+      "friendly_name": " USB  SanDisk 3.2Gen1 USB Device",
+      "vid_pid": "USBSTOR"
+    },
+    {
+      "status": "OK",
+      "class": "USBDevice",
+      "friendly_name": "USB Billboard Device   ",
+      "vid_pid": "VID_2109&PID_8818"
+    },
+    {
+      "status": "OK",
+      "class": "Net",
+      "friendly_name": "ASIX AX88179 USB 3.0 to Gigabit Ethernet Adapter",
+      "vid_pid": "VID_0B95&PID_1790"
+    },
+    {
+      "status": "OK",
+      "class": "USB",
+      "friendly_name": "Generic USB Hub",
+      "vid_pid": "VID_1A40&PID_0101"
+    },
+    {
+      "status": "OK",
+      "class": "USB",
+      "friendly_name": "Generic SuperSpeed USB Hub",
+      "vid_pid": "VID_2109&PID_0822"
+    }
+  ],
+  "removable_volumes": [
+    {
+      "drive": "E",
+      "fs": "exFAT",
+      "size": 123054456832,
+      "health": "Healthy"
+    }
+  ],
+  "ethernet": [
+    {
+      "name": "Ethernet 4",
+      "desc": "ASIX AX88179 USB 3.0 to Gigabit Ethernet Adapter",
+      "status": "Up",
+      "link_speed": "1 Gbps",
+      "ipv4_present": true,
+      "rx_bytes": 46895387,
+      "tx_bytes": 14674469,
+      "rx_errors": 0
+    }
+  ],
+  "wmi_monitors": [
+    {
+      "manufacturer": "BOE",
+      "name": "\u0000",
+      "active": true
+    },
+    {
+      "manufacturer": "DEL",
+      "name": "DELL P2725QE",
+      "active": true
+    }
+  ],
+  "battery": {
+    "power_online": true,
+    "charging": true,
+    "discharging": false,
+    "charge_rate_mw": 0,
+    "discharge_rate_mw": 0,
+    "remaining_mwh": 38660,
+    "pct": 69,
+    "voltage_mv": 16119
+  },
+  "ping_1_1_1_1_ok": true,
+  "recent_power_events": [
+    {
+      "time_utc": "2026-12-22T14:39:05Z",
+      "id": 1,
+      "provider": "Microsoft-Windows-Power-Troubleshooter"
+    },
+    {
+      "time_utc": "2026-12-22T14:39:02Z",
+      "id": 1,
+      "provider": "Microsoft-Windows-Kernel-General"
+    },
+    {
+      "time_utc": "2026-12-22T14:38:00Z",
+      "id": 107,
+      "provider": "Microsoft-Windows-Kernel-Power"
+    },
+    {
+      "time_utc": "2026-12-22T14:37:56Z",
+      "id": 42,
+      "provider": "Microsoft-Windows-Kernel-Power"
+    },
+    {
+      "time_utc": "2026-12-22T14:37:55Z",
+      "id": 1,
+      "provider": "Microsoft-Windows-Kernel-General"
+    }
+  ],
+  "phase": "after_suspend",
+  "timestamp_utc": "2026-12-22T14:40:01Z",
+  "displays": [
+    {
+      "device": "\\\\.\\DISPLAY1",
+      "adapter": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "monitor": "Generic PnP Monitor",
+      "width": 1920,
+      "height": 1080,
+      "hz": 144,
+      "bpp": 32
+    },
+    {
+      "device": "\\\\.\\DISPLAY2",
+      "adapter": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "monitor": "Dell P2725QE (HDMI 2_1)",
+      "width": 3840,
+      "height": 2160,
+      "hz": 59,
+      "bpp": 32
+    }
+  ]
+}
