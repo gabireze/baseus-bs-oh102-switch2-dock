@@ -259,7 +259,12 @@ def test_group_a_keyboard_interrupt_during_final_success_persist_preserves_audit
     assert spi.mem[VL103_FW2_START:VL103_FW2_END] == synthetic_vl103_rom
     assert list(tmp_path.glob("*.tmp")) == []
     preserved = json.loads(log_path.read_text(encoding="utf-8"))
-    assert preserved["final_known_state"] == "fw1_written_pending_final_audit"
+    assert preserved["status"] == "interrupted"
+    assert preserved["failed_stage"] == "finalize"
+    assert preserved["final_audit_status"] == "passed"
+    assert preserved["hardware_operation_completed"] is True
+    assert preserved["telemetry_interrupted"] is True
+    assert preserved["final_known_state"] == "fw1_verified_target_and_fw2_stock"
 
 
 # =====================================================================

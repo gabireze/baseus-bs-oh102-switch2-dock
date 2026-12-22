@@ -2,6 +2,23 @@
 
 All notable changes to `baseus-bs-oh102-switch2-dock` (`sw2-oh102`) are documented in this file.
 
+## [0.1.5] - 2026-12-21
+
+Maintenance, monotonic audit-sequencing, and fault-injection testing release. No firmware, 8051 assembly, hook, offset, USB-PD, or CRC changes were made; the generated `V7-SF-HPD2` firmware image remains **100% bit-for-bit identical** to the physically validated `v0.1.0` through `v0.1.4` image (`CRC-16/USB 0x2076`, `SHA-256 e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d`).
+
+### Fixed
+- **Eliminated `checkpoint_sequence` reuse after interrupted `os.replace()`:** Added `_reconcile_persisted_checkpoint()` to inspect the local destination JSON whenever an atomic write fails or is interrupted. If the candidate sequence was already promoted on disk, it is kept as confirmed; if the previous checkpoint is intact (or absent for sequence 0), no artificial increment occurs; if disk state is ambiguous (corrupted JSON, unreadable file, different `operation_id`, or secondary interrupt during reconciliation), the candidate number is reserved internally so a sequence number is never reused (preferring a documented gap over reuse). Also propagated `initial_checkpoint_sequence` from CLI init checkpoints into `flash_vl103_guarded()` so CLI and internal checkpoints form a single strictly increasing sequence per `operation_id`.
+- **Bounded telemetry-only retry on final persistence `KeyboardInterrupt`:** When the first `Ctrl+C` occurs during final persistence after Stage 4 verification has already succeeded in memory, `flash_vl103_guarded()` preserves `hardware_operation_completed: true`, `final_audit_status: "passed"`, and the verified `final_known_state`, records `status: "interrupted"`, `failed_stage: "finalize"`, and `telemetry_interrupted: true`, performs at most **one** bounded telemetry-only persistence retry (zero SPI operations, no loops/recursion), and still propagates `KeyboardInterrupt` (CLI exit code `130`).
+
+### Verification
+- Expanded offline test suite from 63 to **172 passing tests** (+109 new tests, exclusively on virtual SPI memory):
+  - Integrated a deterministic **96-scenario fault-injection matrix** (`tests/test_checkpoint_fault_matrix.py`: 4 flows `flash`/`restore`/`rollback`/`rollback_ok` x 8 checkpoints x 3 fault types `before_io`/`before_kbd`/`after_kbd`).
+  - Added Group A reconciliation edge-case tests, Group B bounded-retry cap and CLI monotonic sequence tests, and Group C abrupt `os._exit()` subprocess tests around `os.replace()` and final retry.
+- Confirmed **0 of 8 failures** on the unmodified independent audit (`auditar-checkpoint-013.py`) and **0 sequence reuses across all 192 scenarios** (96 per repository) in the independent fault-injection matrix (`56 -> 0`).
+- Verified unchanged deterministic firmware hashes against stock `VL103 138.81.2.38` (`CRC 0x6111`):
+  - `V7-SF-HPD2`: `CRC 0x2076`, `SHA-256 e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d`
+  - Full `512 KiB` SPI (`FW1=V7-SF-HPD2`, `FW2=Stock`): `SHA-256 6a3f65d15f54bb384d93a91e8a0ad60176bec5ba8e2cea1c0ba97ddc43a7494d`
+
 ## [0.1.4] - 2026-12-21
 
 Maintenance and intermediate-checkpoint interruption-safety release. No firmware, 8051 assembly, hook, offset, USB-PD, or CRC changes were made; the generated `V7-SF-HPD2` firmware image remains **100% bit-for-bit identical** to the physically validated `v0.1.0` / `v0.1.1` / `v0.1.2` / `v0.1.3` image (`CRC-16/USB 0x2076`, `SHA-256 e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d`).

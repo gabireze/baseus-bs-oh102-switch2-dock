@@ -463,14 +463,59 @@ def _persist_report_atomic(log_path: Path, report: Dict) -> None:
         raise
 
 
+def _reconcile_persisted_checkpoint(
+    log_path: Path,
+    *,
+    operation_id: str,
+    prev_seq: int,
+    prev_ts: Optional[str],
+    candidate_seq: int,
+    candidate_ts: str,
+    prev_reserved_seq: int,
+) -> Tuple[int, Optional[str], int, str]:
+    """Inspect local destination JSON after an interrupted/failed atomic write to avoid sequence reuse.
+
+    Returns `(confirmed_seq, confirmed_ts, reserved_seq, outcome)` where `outcome` is one of:
+      - `"persisted"`: candidate checkpoint is verifiably on disk (advance both confirmed & reserved).
+      - `"not_persisted"`: previous checkpoint (or absence when `prev_seq == 0`) is verifiably intact.
+      - `"ambiguous"`: disk state cannot be proven; preserve `confirmed_seq` conservatively while
+        reserving `candidate_seq` so the sequence number is never reused.
+    """
+    try:
+        if not log_path.exists():
+            if prev_seq == 0:
+                return 0, None, prev_reserved_seq, "not_persisted"
+            return prev_seq, prev_ts, max(prev_reserved_seq, candidate_seq), "ambiguous"
+        disk = json.loads(log_path.read_text(encoding="utf-8"))
+        if not isinstance(disk, dict):
+            return prev_seq, prev_ts, max(prev_reserved_seq, candidate_seq), "ambiguous"
+        if disk.get("operation_id") != operation_id:
+            if prev_seq == 0:
+                return 0, None, prev_reserved_seq, "not_persisted"
+            return prev_seq, prev_ts, max(prev_reserved_seq, candidate_seq), "ambiguous"
+        disk_seq = disk.get("checkpoint_sequence")
+        disk_ts = disk.get("last_checkpoint_at_utc")
+        if isinstance(disk_seq, int):
+            if disk_seq >= candidate_seq and (disk_seq > candidate_seq or disk_ts == candidate_ts):
+                return disk_seq, disk_ts, max(prev_reserved_seq, disk_seq), "persisted"
+            if disk_seq == prev_seq and prev_seq > 0 and disk_ts == prev_ts:
+                return prev_seq, prev_ts, prev_reserved_seq, "not_persisted"
+            if disk_seq >= candidate_seq:
+                return disk_seq, disk_ts, max(prev_reserved_seq, disk_seq), "persisted"
+        return prev_seq, prev_ts, max(prev_reserved_seq, candidate_seq), "ambiguous"
+    except (Exception, KeyboardInterrupt):
+        return prev_seq, prev_ts, max(prev_reserved_seq, candidate_seq), "ambiguous"
+
+
 def _persist_report_safely(
     log_path: Optional[Path],
     report: Dict,
     *,
     stage: Optional[str] = None,
     suppress_interrupt: bool = False,
+    reserved_seq_box: Optional[List[int]] = None,
 ) -> bool:
-    """Atomically persist JSON report while distinguishing telemetry errors from Ctrl+C.
+    """Atomically persist JSON report with monotonic sequence reconciliation.
 
     - Ordinary exceptions (e.g. OSError) are recorded in `logging_errors` and never mask
       an in-flight error or block emergency rollback.
@@ -478,21 +523,38 @@ def _persist_report_safely(
       so voluntary cancellation halts safely before starting another destructive stage.
     - During error/interrupt teardown (`suppress_interrupt=True`), a secondary KeyboardInterrupt
       is recorded without masking the primary exception or entering recursive persistence.
+    - After any failure or interrupt, the local JSON file is reconciled so a `checkpoint_sequence`
+      that was already promoted by `os.replace()` (or is ambiguous) is never reused.
     """
     if log_path is None:
         return True
-    prev_seq = report.get("checkpoint_sequence", 0)
+    prev_seq = int(report.get("checkpoint_sequence", 0) or 0)
     prev_ts = report.get("last_checkpoint_at_utc")
+    prev_reserved = reserved_seq_box[0] if reserved_seq_box is not None else prev_seq
+    candidate_seq = max(prev_seq, prev_reserved) + 1
     now = _utc_now_iso()
-    report["checkpoint_sequence"] = prev_seq + 1
+    report["checkpoint_sequence"] = candidate_seq
     report["last_checkpoint_at_utc"] = now
     report["updated_at_utc"] = now
     try:
         _persist_report_atomic(log_path, report)
+        if reserved_seq_box is not None:
+            reserved_seq_box[0] = max(reserved_seq_box[0], candidate_seq)
         return True
     except KeyboardInterrupt as kbd_exc:
-        report["checkpoint_sequence"] = prev_seq
-        report["last_checkpoint_at_utc"] = prev_ts
+        conf_seq, conf_ts, new_reserved, _outcome = _reconcile_persisted_checkpoint(
+            log_path,
+            operation_id=str(report.get("operation_id") or ""),
+            prev_seq=prev_seq,
+            prev_ts=prev_ts,
+            candidate_seq=candidate_seq,
+            candidate_ts=now,
+            prev_reserved_seq=prev_reserved,
+        )
+        report["checkpoint_sequence"] = conf_seq
+        report["last_checkpoint_at_utc"] = conf_ts
+        if reserved_seq_box is not None:
+            reserved_seq_box[0] = new_reserved
         errs = report.setdefault("logging_errors", [])
         errs.append(
             {
@@ -509,8 +571,19 @@ def _persist_report_safely(
             return False
         raise
     except Exception as log_exc:
-        report["checkpoint_sequence"] = prev_seq
-        report["last_checkpoint_at_utc"] = prev_ts
+        conf_seq, conf_ts, new_reserved, _outcome = _reconcile_persisted_checkpoint(
+            log_path,
+            operation_id=str(report.get("operation_id") or ""),
+            prev_seq=prev_seq,
+            prev_ts=prev_ts,
+            candidate_seq=candidate_seq,
+            candidate_ts=now,
+            prev_reserved_seq=prev_reserved,
+        )
+        report["checkpoint_sequence"] = conf_seq
+        report["last_checkpoint_at_utc"] = conf_ts
+        if reserved_seq_box is not None:
+            reserved_seq_box[0] = new_reserved
         errs = report.setdefault("logging_errors", [])
         errs.append(
             {
@@ -528,6 +601,8 @@ def new_flash_report(
     is_stock_restore: bool,
     target_32k: Optional[bytes] = None,
     operation_id: Optional[str] = None,
+    initial_checkpoint_sequence: int = 0,
+    initial_checkpoint_at_utc: Optional[str] = None,
 ) -> Dict:
     """Create a structured telemetry report dictionary with UTC timestamps and progress metadata."""
     now = _utc_now_iso()
@@ -542,9 +617,11 @@ def new_flash_report(
         "last_completed_stage": None,
         "last_verified_region": None,
         "final_audit_status": "pending",
+        "hardware_operation_completed": False,
+        "telemetry_interrupted": False,
         "destructive_write_started": False,
-        "checkpoint_sequence": 0,
-        "last_checkpoint_at_utc": None,
+        "checkpoint_sequence": initial_checkpoint_sequence,
+        "last_checkpoint_at_utc": initial_checkpoint_at_utc,
         "interruption_type": None,
         "failed_stage": None,
         "original_error": None,
@@ -607,17 +684,22 @@ def flash_vl103_guarded(
     log_path: Optional[Path] = None,
     protected_paths: Optional[Sequence[Optional[Path]]] = None,
     operation_id: Optional[str] = None,
+    initial_checkpoint_sequence: int = 0,
+    initial_checkpoint_at_utc: Optional[str] = None,
 ) -> Dict:
-    """Execute the 4-stage guarded dual-bank VL103 flash workflow with transactional checkpoints."""
+    """Execute the 4-stage guarded dual-bank VL103 flash workflow with monotonic checkpoints."""
     report = new_flash_report(
         is_stock_restore=is_stock_restore,
         target_32k=target_32k,
         operation_id=operation_id,
+        initial_checkpoint_sequence=initial_checkpoint_sequence,
+        initial_checkpoint_at_utc=initial_checkpoint_at_utc,
     )
     current_stage = "validation"
     log_path_verified_safe = False
     destructive_write_started = False
     in_flight_error = False
+    reserved_seq_box: List[int] = [initial_checkpoint_sequence]
 
     def _set_stage(stage: str) -> None:
         nonlocal current_stage
@@ -634,15 +716,28 @@ def flash_vl103_guarded(
         if log_path is None or not log_path_verified_safe:
             return
         if mandatory:
-            prev_seq = report["checkpoint_sequence"]
+            prev_seq = int(report["checkpoint_sequence"])
             prev_ts = report["last_checkpoint_at_utc"]
-            report["checkpoint_sequence"] = prev_seq + 1
+            prev_reserved = reserved_seq_box[0]
+            candidate_seq = max(prev_seq, prev_reserved) + 1
+            report["checkpoint_sequence"] = candidate_seq
             report["last_checkpoint_at_utc"] = now
             try:
                 _persist_report_atomic(log_path, report)
+                reserved_seq_box[0] = max(reserved_seq_box[0], candidate_seq)
             except Exception as log_exc:
-                report["checkpoint_sequence"] = prev_seq
-                report["last_checkpoint_at_utc"] = prev_ts
+                conf_seq, conf_ts, new_reserved, _outcome = _reconcile_persisted_checkpoint(
+                    log_path,
+                    operation_id=str(report["operation_id"]),
+                    prev_seq=prev_seq,
+                    prev_ts=prev_ts,
+                    candidate_seq=candidate_seq,
+                    candidate_ts=now,
+                    prev_reserved_seq=prev_reserved,
+                )
+                report["checkpoint_sequence"] = conf_seq
+                report["last_checkpoint_at_utc"] = conf_ts
+                reserved_seq_box[0] = new_reserved
                 if revert_state_on_abort is not None:
                     report["final_known_state"] = revert_state_on_abort
                 report["logging_errors"].append(
@@ -657,13 +752,28 @@ def flash_vl103_guarded(
                     f"(state preserved: {report['final_known_state']}): {log_exc}"
                 ) from log_exc
             except KeyboardInterrupt:
-                report["checkpoint_sequence"] = prev_seq
-                report["last_checkpoint_at_utc"] = prev_ts
+                conf_seq, conf_ts, new_reserved, _outcome = _reconcile_persisted_checkpoint(
+                    log_path,
+                    operation_id=str(report["operation_id"]),
+                    prev_seq=prev_seq,
+                    prev_ts=prev_ts,
+                    candidate_seq=candidate_seq,
+                    candidate_ts=now,
+                    prev_reserved_seq=prev_reserved,
+                )
+                report["checkpoint_sequence"] = conf_seq
+                report["last_checkpoint_at_utc"] = conf_ts
+                reserved_seq_box[0] = new_reserved
                 if revert_state_on_abort is not None:
                     report["final_known_state"] = revert_state_on_abort
                 raise
         else:
-            _persist_report_safely(log_path, report, stage=current_stage)
+            _persist_report_safely(
+                log_path,
+                report,
+                stage=current_stage,
+                reserved_seq_box=reserved_seq_box,
+            )
 
     try:
         assert_log_path_safe(log_path, protected_paths)
@@ -886,6 +996,7 @@ def flash_vl103_guarded(
         report["last_completed_stage"] = "stage4_full_512k_audit"
         report["last_verified_region"] = "full_512k_post_flash"
         report["final_audit_status"] = "passed"
+        report["hardware_operation_completed"] = True
         report["status"] = "succeeded"
         report["active_stage"] = None
         report["final_known_state"] = (
@@ -930,7 +1041,24 @@ def flash_vl103_guarded(
                     report,
                     stage=current_stage if in_flight_error else "finalize",
                     suppress_interrupt=in_flight_error,
+                    reserved_seq_box=reserved_seq_box,
                 )
-            except KeyboardInterrupt:
+            except KeyboardInterrupt as fin_kbd:
+                # First Ctrl+C occurred during final persistence after hardware audit completed.
+                # Preserve verified hardware evidence, record telemetry interruption, and perform
+                # at most ONE bounded telemetry-only retry without any SPI operations.
+                report["status"] = "interrupted"
                 report["interruption_type"] = "KeyboardInterrupt"
+                report["telemetry_interrupted"] = True
+                if report["failed_stage"] is None:
+                    report["failed_stage"] = "finalize"
+                if report["original_error"] is None:
+                    report["original_error"] = _format_exception(fin_kbd)
+                _persist_report_safely(
+                    log_path,
+                    report,
+                    stage="finalize_retry",
+                    suppress_interrupt=True,
+                    reserved_seq_box=reserved_seq_box,
+                )
                 raise
