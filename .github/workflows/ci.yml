@@ -51,11 +51,4 @@ jobs:
             echo "ERROR: Proprietary or binary firmware artifacts must not be committed!"
             exit 1
           fi
-          python -c '
-import pathlib, subprocess, sys
-files = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
-bad = [f for f in files if f and pathlib.Path(f).stat().st_size in (32768, 524288)]
-if bad:
-    print("ERROR: Tracked file matches VL103 (32 KiB) or SPI (512 KiB) image size:", bad)
-    sys.exit(1)
-'
+          python -c 'import pathlib, subprocess, sys; files = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0"); bad = [f for f in files if f and pathlib.Path(f).stat().st_size in (32768, 524288)]; print("ERROR: Tracked file matches image size:", bad) if bad else None; sys.exit(1 if bad else 0)'
