@@ -1,0 +1,121 @@
+{
+  "utc": "2026-12-22T17:18:46Z",
+  "host": {
+    "machine_name": "MacBook Air (13-inch, M3)",
+    "machine_model": "Mac15,12",
+    "model_number": "MXCR3LL/A",
+    "chip_type": "Apple M3",
+    "cpu_topology": "8 cores (4 performance + 4 efficiency)",
+    "physical_memory": "16 GB",
+    "arch": "arm64",
+    "macos_version": "26.6.2",
+    "macos_build": "25G83",
+    "darwin_kernel": "25.6.0 (xnu-12377.161.14~5 / RELEASE_ARM64_T8122)",
+    "boot_rom_version": "18000.161.10",
+    "usbc_controller": "AppleHPMInterfaceType10 / AppleT8122USBXHCI (2x Thunderbolt / USB 4 ports)",
+    "display_pipeline": "AppleCLCD2 / DCPAVFamilyProxy / DCPAVAudioDriver (iop-dcpext-nub)"
+  },
+  "note": "Sanitized macOS 26.6.2 concurrent 4K@60Hz HDMI + F_NOCACHE USB 3.2 Gen 1 + 4-stream HTTPS Gigabit Ethernet (en5) benchmark under Baseus 100 W PD-IN (0x057E:0x2062, 82 W).",
+  "config": {
+    "usb_file_mib": 512,
+    "chunk_mib": 4,
+    "f_nocache": true,
+    "ethernet_iface": "en5",
+    "download_url": "https://speed.cloudflare.com/__down?bytes=50000000"
+  },
+  "preflight": {
+    "dp": {
+      "active": true,
+      "hpd_state_desc": "High",
+      "lane_count": 2,
+      "link_rate_desc": "8.1 Gbps (HBR3)"
+    },
+    "cc": {
+      "sop_vid": "0x057E",
+      "sop_pid": "0x2062"
+    },
+    "battery": {
+      "external_connected": true,
+      "is_charging": true,
+      "soc_pct": 79,
+      "raw_mah": 2957,
+      "instant_ma": 2471,
+      "voltage_mv": 12815,
+      "adapter_watts": 82,
+      "sys_power_in_mw": 39407,
+      "sys_voltage_in_mv": 19079
+    }
+  },
+  "stage1_usb_write_isolated": {
+    "bytes": 536870912,
+    "seconds": 7.525,
+    "mb_per_s": 71.35,
+    "mib_per_s": 68.04
+  },
+  "stage2_usb_read_isolated": {
+    "passes": 1,
+    "bytes": 536870912,
+    "seconds": 3.505,
+    "mb_per_s": 153.19,
+    "mib_per_s": 146.09
+  },
+  "stage3_ethernet_isolated": {
+    "streams": 4,
+    "wall_seconds": 10.518,
+    "curl_total_bytes": 1042489871,
+    "curl_aggregate_mbps": 792.96,
+    "en5_iface_rx_bytes": 1112857590,
+    "en5_iface_rx_mbps": 846.48,
+    "en5_ierrs_delta": 0,
+    "en5_oerrs_delta": 0
+  },
+  "stage4_concurrent": {
+    "wall_seconds": 10.243,
+    "usb_read": {
+      "passes": 3,
+      "bytes": 1610612736,
+      "seconds": 10.243,
+      "mb_per_s": 157.24,
+      "mib_per_s": 149.96
+    },
+    "ethernet_download": {
+      "streams": 4,
+      "wall_seconds": 10.035,
+      "curl_total_bytes": 600000000,
+      "curl_aggregate_mbps": 478.33,
+      "en5_iface_rx_bytes": 647230844,
+      "en5_iface_rx_mbps": 515.99,
+      "en5_ierrs_delta": 0,
+      "en5_oerrs_delta": 0
+    },
+    "combined_data_gbps_approx": 1.774,
+    "telemetry_samples_count": 10,
+    "dp_4k60_hbr3_x2_all_samples_ok": true,
+    "en5_ierrs_delta": 0,
+    "en5_oerrs_delta": 0
+  },
+  "postflight": {
+    "dp": {
+      "active": true,
+      "hpd_state_desc": "High",
+      "lane_count": 2,
+      "link_rate_desc": "8.1 Gbps (HBR3)"
+    },
+    "cc": {
+      "sop_vid": "0x057E",
+      "sop_pid": "0x2062"
+    },
+    "battery": {
+      "external_connected": true,
+      "is_charging": true,
+      "soc_pct": 79,
+      "raw_mah": 2957,
+      "instant_ma": 2471,
+      "voltage_mv": 12815,
+      "adapter_watts": 82,
+      "sys_power_in_mw": 39407,
+      "sys_voltage_in_mv": 19079
+    }
+  },
+  "temp_file_cleaned": true
+}

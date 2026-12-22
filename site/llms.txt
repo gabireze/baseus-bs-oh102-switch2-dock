@@ -14,8 +14,9 @@
   - Scenarios 1 (cold plug unlocked), 2 (hot replugs unlocked), and 3 (sleep->wake docked): passed on every attempt observed (single hub unit, small manual sample; strongest repeated run 6/6 on V7-Diag-SF).
   - Wired Gigabit Ethernet (ASIX AX88179A) and wired USB-A keyboard: PASS simultaneously with HDMI video/audio and Baseus 100W PD-IN.
   - Windows 11 (Lenovo Legion 5 15IAH7H, with & without Baseus 100W PD-IN): PASS for Dell 4K60 SDR, Samsung 4K60 10-bit HDR10 (YCbCr 4:2:2 10bpc) + HDMI audio, simultaneous 149.54 MB/s USB 3.2 + 794.76 Mbps Ethernet + 4K60 HDMI, 10-min soak (121/121), real S3 suspend/resume, and direct-vs-hub PD charging A/B validation (+560 mWh in ~70 s suspend).
+  - macOS 26.6.2 (MacBook Air 13" M3, with & without PD-IN): PASS for live SOP 0x2109:0x0103 <-> 0x057E:0x2062, 3-charger PDOs (Baseus 100W->82W, Dell 65W->54W, Nintendo 60W->49W, all 15V @ 2.67A), Dell 4K60 SDR, Samsung 4K60 HDR10 (maxPotentialEDR=10), 3x USB-A 5 Gbps, Genesys Logic 05E3:0749 SD/TF single-LUN reader, concurrent 157.24 MB/s USB + 515.99 Mbps Ethernet (~1.774 Gbps), and Sleep/Wake (+113 mAh). Known macOS 26 Apple Silicon caveat: Samsung HDMI audio fails in DCPAVAudioDriver (Error 1937010544 / 'stop', even in stock Sink mode).
   - Scenario 4 (plug while locked -> unlock): Known edge case (1 sleep/wake cycle while connected recovers immediately).
-  - Pending tests: macOS physical validation on V7-SF-HPD2; long-duration (> 1 h) Switch 2 soak and additional 45 W / 65 W chargers.
+  - Pending tests: long-duration (> 1 h) Switch 2 soak, 45 W chargers, and Linux physical validation on V7-SF-HPD2.
 - Docs:
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/02-root-causes-and-architecture.md

@@ -1,6 +1,6 @@
-# 11 — Cross-Host Compatibility Matrix, Windows 11 Validation & Concurrent Benchmarks (`V7-SF-HPD2`)
+# 11 — Cross-Host Compatibility Matrix, Windows 11 & macOS Validation & Concurrent Benchmarks (`V7-SF-HPD2`)
 
-This document records physical validation of the **Baseus BS-OH102 (StarJoy 8-in-1)** running the hardware-validated **`V7-SF-HPD2`** (`CRC-16/USB 0x2076`, `SHA-256 e63a4109...`) firmware across both **Nintendo Switch 2 (`23.6.0`)** and **Windows 11 (`Lenovo Legion 5 15IAH7H`)**, including simultaneous HDMI + USB 3.2 + Gigabit Ethernet load tests, Windows S3 suspend/resume, and a controlled direct-vs-hub USB-PD battery investigation.
+This document records physical validation of the **Baseus BS-OH102 (StarJoy 8-in-1)** running the hardware-validated **`V7-SF-HPD2`** (`CRC-16/USB 0x2076`, `SHA-256 e63a4109...`) firmware across **Nintendo Switch 2 (`23.6.0`)**, **Windows 11 (`Lenovo Legion 5 15IAH7H`)**, and **macOS `26.6.2` (`MacBook Air 13" M3`)**, including simultaneous HDMI + USB 3.2 + Gigabit Ethernet load tests, Sleep/Suspend & Resume, direct-vs-hub USB-PD PDO verification across three chargers (`100 W`, `65 W`, `60 W`), and characterization of the SD/microSD reader (`Genesys Logic 05E3:0749`).
 
 > **Scope & Evidence Discipline:** Every figure below comes from passive OS-level measurements or direct physical observation on the author's unit (`VL822 REV_06D4`, `VL103 138.81.2.38` running `V7-SF-HPD2` in `FW1`, stock `138.81.2.38` in `FW2`, Realtek `"Dp1.4"` FW `2.0`, ASIX `AX88179A`, Terminus `1A40:0101`). No new SPI readback or USB-PD CC wire capture was performed during these host compatibility tests; firmware identity refers to the last audited flash state (`ALL_CHECKS_PASSED = true`).
 
@@ -13,7 +13,7 @@ This document records physical validation of the **Baseus BS-OH102 (StarJoy 8-in
 | **Nintendo Switch 2 (`23.6.0`)** | **4K (`2160p`) @ 60 Hz HDR10** (no visible wash-out, VRR OFF) | **PASS** | **PASS** (wired USB keyboard active; see notes) | **PASS** (native wired Ethernet detected) | **PASS** (Baseus 100 W & Nintendo OEM) | **PASS** when docked (Scenario 4 edge case if plugged while already locked) | **Physically Validated** |
 | **Windows 11 Pro (`26300`, Lenovo Legion 5 `15IAH7H`, RTX 3060)** | **4K@60Hz SDR** (Dell `P2725QE`) & **4K@60Hz 10-bit HDR10** (`YCbCr 4:2:2 10bpc`, Samsung `SAM7226`) | **PASS** (`NVIDIA High Definition Audio` on Samsung TV) | **PASS** (all 3× USB-A ports SuperSpeed, `149.54 MB/s` read) | **PASS** (`1 Gbps` full duplex, `794.76 Mbps` concurrent, `0` errors) | **PASS** (matches direct charger surplus; `+560 mWh` in ~70 s suspend) | **PASS** (real S3 suspend/resume: 6/6 PnP, 4K60, `1 Gbps`, `exFAT` USB drive) | **Physically Validated** |
 | **Linux (`Ubuntu 26.04.1 LTS Live`)** | `4K@60Hz` 10-bit HDR10 verified on stock firmware | LPCM 5.1 ELD verified on stock firmware | Verified on stock firmware | Verified on stock firmware | — | — | Stock verified; `V7-SF-HPD2` pending |
-| **macOS** | Pending | Pending | Pending | Pending | Pending | Pending | **Pending Physical Test** |
+| **macOS `26.6.2` (`MacBook Air 13" M3`, `Mac15,12`, `arm64`)** | **4K@60Hz SDR** (Dell `P2725QE`, `HBR3 x 2`) & **4K@60Hz HDR10** (Samsung `SAM7226`, `maxPotentialEDR = 10`, normal visual colors) | **FAIL on macOS 26** (`DCPAVAudioDriver Error 1937010544 / 'stop'`, even in stock Sink mode) | **PASS** (3× USB-A `5 Gb/s` + SD/TF single-LUN `05E3:0749`; `157.24 MB/s` concurrent) | **PASS** (`1000baseT`, `846.48 Mbps` solo / `515.99 Mbps` concurrent, `0` errors) | **PASS (3/3 chargers)** — `82 W` / `54 W` / `49 W`, all `15 V @ 2.67 A`; live `SOP` `0x2109:0103 ↔ 0x057E:2062` | **PASS** (real Sleep/Wake: `6/6` USB, 4K60, `1 Gbps`, USB drive, `+113 mAh`) | **Physically Validated (with macOS 26 HDMI audio caveat)** |
 
 ---
 
@@ -90,3 +90,41 @@ During the initial 10-minute stability soak on the Lenovo Legion 5 `15IAH7H`, Wi
 | **E: Via hub during S3 Suspend (~70 s sleep)** | Suspended | `True` / `True` | Effective surplus during sleep | **`+560 mWh` (`68% → 69%`)** |
 
 **Conclusion:** `V7-SF-HPD2` does **not** throttle or break laptop USB-C PD charging. In Quiet mode, the hub (`1.24 W` steady) matched the Baseus 100 W charger plugged **directly** into the Legion 5 (`1.20 W` average), and once the laptop entered S3 suspend, battery capacity immediately jumped **`+560 mWh`** (`68% -> 69%`) in roughly 70 seconds. The small active-use battery surplus is the Legion 5 `15IAH7H`'s own USB-C PD power policy when running a high-wattage gaming laptop off a 100 W USB-C source (versus its stock 300 W DC brick).
+
+---
+
+## 7. macOS `26.6.2` (`MacBook Air 13" M3`, `Mac15,12`) Complete Physical Validation **[Physical Evidence]**
+
+Tested passively on a **MacBook Air 13-inch M3 (`Mac15,12`, `MXCR3LL/A`, Apple M3 8-core, 16 GB RAM, `macOS 26.6.2` build `25G83`, `Darwin 25.6.0`)** using read-only native tools (`system_profiler`, `ioreg`, `ifconfig`, `netstat`, `pmset`, `diskutil`, `osascript`/`NSScreen`). Sanitized JSON evidence is published in [`evidence/macos_01_*.json`..`macos_05_*.json`](../evidence/README.md).
+
+### A. Live USB-PD `SOP Discover Identity` & 3-Charger PDO A/B Verification (`IORegistry`)
+
+Apple Silicon `IORegistry` (`AppleSmartBattery.AdapterDetails.UsbHvcMenu` and `IOPortTransportStateCC`) directly exposes both the negotiated USB-PD PDO table and the live `SOP Discover Identity` `VID:PID` without an external CC analyzer:
+
+- **Dual `SOP` Identity Confirmed on Real Silicon:**
+  - Bus-powered (no PD-IN): **`0x2109:0x0103`** (100% stock VIA Labs `VL103` Sink).
+  - Pre-powered cold attach (Baseus 100 W on PD-IN): **`0x057E:0x2062`** (Nintendo Switch 2 Dock identity) — **accepted cleanly by macOS 26** with automatic `4K@60Hz` (`HBR3 × 2`), `1000baseT` Ethernet, and `82 W` PD (`SystemPowerIn = 40.78–41.08 W`, `NotChargingReason = 0`).
+  - **No phantom monitor:** with HDMI unplugged (both bus-powered and Nintendo 60 W PD-IN), `HPDAsserted = False` and `DP Active = False`.
+
+| Charger (`SOP`) | Direct on Mac | Via Hub `V7-SF-HPD2` | `15.0 V` Direct → `V7-SF-HPD2` | `20.0 V` Direct → `V7-SF-HPD2` |
+|---|---|---|---|---|
+| **Baseus 100 W (`CCXFK100CE`)** | `100 W` (`20 V @ 5.00 A`) | **`82 W`** (`20 V @ 4.10 A`) | `3.00 A` (`45 W`) → **`2.67 A` (`40.05 W`, −5 W)** | `5.00 A` → **`4.10 A`** *(−18 W stock)* |
+| **Dell 65 W (`LA65NM190`, `0x413C`)** | `65 W` (`20 V @ 3.25 A`) | **`54 W`** (`20 V @ 2.70 A`) | `3.00 A` (`45 W`) → **`2.67 A` (`40.05 W`, −5 W)** | `3.25 A` → **`2.70 A`** *(−11 W stock)* |
+| **Nintendo Switch 2 OEM 60 W (`0x057E:0x206B`)** | `60 W` (`20 V @ 3.00 A`) | **`49 W`** (`20 V @ 2.45 A`) | `3.00 A` (`45 W`) → **`2.67 A` (`40.05 W`, −5 W)** | `3.00 A` → **`2.45 A`** *(−11 W stock)* |
+
+This physically confirms on live silicon that our `0x2FCC`/`0x2FD3 → 0x7B40` `5.0 W` power-reserve patch yields **`15.0 V @ 2.67 A` (`40.05 W`, meeting Switch 2's `>= 2.60 A` threshold)** across all three chargers while leaving `VL103 138.81.2.38`'s native `18 W` (100 W PSU) / `11 W` (60–65 W PSU) reserve untouched on `5 V`, `9 V`, `12 V`, and `20 V`.
+
+### B. All 3× USB-A Ports, SD/microSD Card Reader (`05E3:0749`), Concurrent Benchmark & Sleep/Wake
+
+- **3× USB-A SuperSpeed (`5 Gb/s`):** Individually confirmed on distinct `VL822` downstream ports (`0x00210000`, `0x00220000`, `0x00230000`, `SanDisk 3.2Gen1`, `4.48 W / 896 mA`).
+- **SD / microSD Card Reader (7th Silicon Block):** Identified as **Genesys Logic `05E3:0749`** (`bcdDevice = 0x1539`, `bcdUSB = 0x0210`, `480 Mb/s`) attached to **Port 3 of `Terminus FE1.1s` (`0x00143000`)**. It enumerates dynamically only when media is inserted and operates strictly **single-LUN** (both SD and microSD mount cleanly alone; inserting a second card while one is mounted does not expose a second disk).
+- **Concurrent Benchmark (`4K@60Hz HBR3 × 2` + `F_NOCACHE` USB 3.2 + 4-stream HTTPS Ethernet `en5` + Baseus 100 W `82 W` / `0x057E:0x2062`):**
+  - USB 3.2 isolated write (`512 MiB`, `F_NOCACHE`): **`71.35 MB/s`**; isolated read: **`153.19 MB/s`**.
+  - Gigabit Ethernet isolated (`en5`, 4 HTTPS streams): **`846.48 Mbps`** interface RX (`792.96 Mbps` HTTP), `0` RX/TX errors.
+  - **Concurrent (`1.5 GiB` USB read + 4-stream HTTPS Ethernet + 4K60 HDMI):** **`157.24 MB/s` USB + `515.99 Mbps` Ethernet = `~1.774 Gbps` combined**, `10/10` DP `HBR3 × 2` samples OK, `0` RX/TX errors, `SystemPowerIn = 39.41 W`.
+- **Real Sleep / Wake (`pmset -g log`):** Full-load sleep (`Entering Sleep state` → `Wake from Deep Idle [CDNVA]`) restored `6/6` USB nodes, Dell `4K@60Hz HBR3 × 2`, `1000baseT` Ethernet (`ping 1.1.1.1` OK), mounted USB drive, and gained **`+113 mAh`** (`80% → 83%`, `2,995 → 3,108 mAh`).
+
+### C. Samsung 4K HDR TV (`SAM7226`) — HDR10 PASS & macOS 26 HDMI Audio Limitation
+
+- **4K@60Hz HDR10 Video (`PASS`):** Transitioned `SAM7222 → SAM7226` at `3840 × 2160 @ 60.00 Hz` (`HBR3 × 2`), enabling macOS HDR (`NSScreen maxPotentialEDR: 1 → 10`) with normal visual colors on both TV and Mac under Baseus 100 W PD-IN (`82 W`).
+- **HDMI Audio on macOS 26 Apple Silicon (`FAIL — OS/Driver Limitation`):** CoreAudio enumerated `SAMSUNG` (`coreaudio_device_type_hdmi`), but playback (Spotify and `afplay`) stalled for `10 s` and failed with `Error: AudioQueueStart failed ('stop')` (`HALS_IOContext_Legacy_Impl::StartIOThread Error: 1937010544`). `ioreg -r -c DCPAVAudioDriver` showed `clock domain = 1835100526` (`'mcln'`) and a stale `device UID` prefix (`4C2D2272` = `SAM7222`) after the display switched to `SAM7226`. Six isolation combinations (`6ch/48kHz/24-bit`, `6ch/44.1kHz/24-bit`, `2ch/44.1kHz/20-bit`, post-`killall coreaudiod`, `2ch/48kHz/16-bit @ 60 Hz` and `@ 30 Hz`, plus HDR off and bus-powered `Sink` stock `0x2109:0x0103`) all failed identically — matching the Apple Silicon `DCPAVAudioDriver` timeline signature reported in [Apple Developer Forums thread 845929](https://developer.apple.com/forums/thread/845929) (`FB25041393`). Because the exact same hub, cable, TV, and `V7-SF-HPD2` firmware output HDMI audio cleanly on Windows 11 and Switch 2 (`23.6.0`), this is not a `V7-SF-HPD2` firmware regression.

@@ -1,0 +1,113 @@
+{
+  "utc_before": "2026-12-22T17:19:48Z",
+  "utc_after": "2026-12-22T17:23:05Z",
+  "host": {
+    "machine_name": "MacBook Air (13-inch, M3)",
+    "machine_model": "Mac15,12",
+    "model_number": "MXCR3LL/A",
+    "chip_type": "Apple M3",
+    "cpu_topology": "8 cores (4 performance + 4 efficiency)",
+    "physical_memory": "16 GB",
+    "arch": "arm64",
+    "macos_version": "26.6.2",
+    "macos_build": "25G83",
+    "darwin_kernel": "25.6.0 (xnu-12377.161.14~5 / RELEASE_ARM64_T8122)",
+    "boot_rom_version": "18000.161.10",
+    "usbc_controller": "AppleHPMInterfaceType10 / AppleT8122USBXHCI (2x Thunderbolt / USB 4 ports)",
+    "display_pipeline": "AppleCLCD2 / DCPAVFamilyProxy / DCPAVAudioDriver (iop-dcpext-nub)"
+  },
+  "note": "Sanitized macOS 26.6.2 real Sleep/Wake snapshot under full hub load (Dell 4K60 HDMI + 1 Gbps Ethernet + SanDisk USB 3.2 + Baseus 100 W PD-IN).",
+  "before": {
+    "usb_nodes_count": 6,
+    "cc": [
+      {
+        "transport": "Port-USB-C@1/CC",
+        "active": true,
+        "sop_vendor_id_dec": 1406,
+        "sop_vendor_id_hex": "0x057E",
+        "sop_product_id_dec": 8290,
+        "sop_product_id_hex": "0x2062"
+      }
+    ],
+    "dp": [
+      {
+        "active": true,
+        "hpd_state": 2,
+        "hpd_state_desc": "High",
+        "lane_count": 2,
+        "max_lane_count": 2,
+        "link_rate": 4,
+        "link_rate_desc": "8.1 Gbps (HBR3)",
+        "role_desc": "Source"
+      }
+    ],
+    "adapter_watts": 82,
+    "soc_pct": 80,
+    "raw_mah": 2995
+  },
+  "after": {
+    "usb_nodes_count": 6,
+    "cc": [
+      {
+        "transport": "Port-USB-C@1/CC",
+        "active": true,
+        "sop_vendor_id_dec": 1406,
+        "sop_vendor_id_hex": "0x057E",
+        "sop_product_id_dec": 8290,
+        "sop_product_id_hex": "0x2062"
+      }
+    ],
+    "dp": [
+      {
+        "active": true,
+        "hpd_state": 2,
+        "hpd_state_desc": "High",
+        "lane_count": 2,
+        "max_lane_count": 2,
+        "link_rate": 4,
+        "link_rate_desc": "8.1 Gbps (HBR3)",
+        "role_desc": "Source"
+      }
+    ],
+    "adapter_watts": 82,
+    "soc_pct": 83,
+    "raw_mah": 3108,
+    "delta_mah": 113,
+    "displays": [
+      {
+        "name": "Color LCD",
+        "resolution": "1470 x 956 @ 60.00Hz",
+        "pixels": "2940 x 1912",
+        "main": "spdisplays_yes",
+        "connection_type": "spdisplays_internal",
+        "display_type": "spdisplays_built-in-liquid-retina",
+        "depth": null
+      },
+      {
+        "name": "DELL P2725QE",
+        "resolution": "1920 x 1080 @ 60.00Hz",
+        "pixels": "3840 x 2160",
+        "main": null,
+        "connection_type": null,
+        "display_type": null,
+        "depth": null
+      }
+    ],
+    "ethernet_en5": [
+      {
+        "name": "en5",
+        "status": "active",
+        "media": "autoselect (1000baseT <full-duplex>)",
+        "ipv4_present": true
+      }
+    ],
+    "ping_1_1_1_1_ok": true,
+    "pmset_sleep_wake_events": [
+      "2026-12-22 14:21:10 -0300 Sleep               \tEntering DarkWake state due to 'Software Sleep pid=404':TCPKeepAlive=active Using AC (Charge:81%)           ",
+      "2026-12-22 14:21:15 -0300 Sleep               \tEntering Sleep state due to 'Software Sleep pid=404':TCPKeepAlive=active Using AC (Charge:81%) 1 secs    ",
+      "2026-12-22 14:21:16 -0300 DarkWake            \tDarkWake from Deep Idle [CDNP] : due to smc.sysState.Wake(0x70070000) lid MTP.DOCK.CHANNELS.AP0.IRQ RTP.multi-touch/UserActivity Assertion Using AC (Charge:81%) 45 secs   ",
+      "2026-12-22 14:22:01 -0300 Sleep               \tEntering Sleep state due to 'Software Sleep pid=404':TCPKeepAlive=active Using AC (Charge:82%) 24 secs   ",
+      "2026-12-22 14:22:25 -0300 Wake                \tWake from Deep Idle [CDNVA] : due to MTP.DOCK.CHANNELS.AP0.IRQ RTP.keyboard/UserActivity Assertion Using AC (Charge:82%)           "
+    ]
+  }
+}

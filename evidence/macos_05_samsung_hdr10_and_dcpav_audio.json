@@ -1,0 +1,101 @@
+{
+  "utc": "2026-12-22T18:13:43Z",
+  "host": {
+    "machine_name": "MacBook Air (13-inch, M3)",
+    "machine_model": "Mac15,12",
+    "model_number": "MXCR3LL/A",
+    "chip_type": "Apple M3",
+    "cpu_topology": "8 cores (4 performance + 4 efficiency)",
+    "physical_memory": "16 GB",
+    "arch": "arm64",
+    "macos_version": "26.6.2",
+    "macos_build": "25G83",
+    "darwin_kernel": "25.6.0 (xnu-12377.161.14~5 / RELEASE_ARM64_T8122)",
+    "boot_rom_version": "18000.161.10",
+    "usbc_controller": "AppleHPMInterfaceType10 / AppleT8122USBXHCI (2x Thunderbolt / USB 4 ports)",
+    "display_pipeline": "AppleCLCD2 / DCPAVFamilyProxy / DCPAVAudioDriver (iop-dcpext-nub)"
+  },
+  "note": "Sanitized Samsung 4K HDR TV validation on macOS 26.6.2: 4K@60Hz HDR10 video PASS (maxPotentialEDR=10, normal visual colors) alongside CoreAudio/DCPAVAudioDriver HDMI audio failure (Error 1937010544 / stop).",
+  "display_hdr10": {
+    "initial_edid_product_id": "0x7222",
+    "hdr_edid_product_id": "0x7226",
+    "pixels": "3840 x 2160",
+    "refresh_hz": 60.0,
+    "dp_transport": [
+      {
+        "active": true,
+        "hpd_state": 2,
+        "hpd_state_desc": "High",
+        "lane_count": 2,
+        "max_lane_count": 2,
+        "link_rate": 4,
+        "link_rate_desc": "8.1 Gbps (HBR3)",
+        "role_desc": "Source"
+      }
+    ],
+    "nsscreen_edr_hdr_off": {
+      "SAMSUNG_maxPotentialEDR": 1
+    },
+    "nsscreen_edr_hdr_on": [
+      {
+        "name": "Tela Retina Integrada",
+        "curEDR": 1,
+        "maxPotentialEDR": 2,
+        "refEDR": 0
+      },
+      {
+        "name": "SAMSUNG",
+        "curEDR": 1,
+        "maxPotentialEDR": 10,
+        "refEDR": 0
+      }
+    ],
+    "visual_color_check": "Normal/vivid HDR colors observed visually on TV and Mac (not instrument-measured)",
+    "pd_in_baseus_100w_watts": 82
+  },
+  "hdmi_audio_macos26_limitation": {
+    "coreaudio_enumerated_name": "SAMSUNG",
+    "coreaudio_transport": "coreaudio_device_type_hdmi",
+    "error_signature": "Error: AudioQueueStart failed (stop) / HALS_IOContext_Legacy_Impl::StartIOThread Error: 1937010544",
+    "apple_forums_reference": "https://developer.apple.com/forums/thread/845929 (FB25041393)",
+    "diagnostics": {
+      "label": "09d_dcpav_audio_diagnostics",
+      "timestamp_utc": "2026-12-22T18:13:43Z",
+      "afplay_matrix": [
+        {
+          "format": "6ch_48kHz_24bit_60Hz_HDR",
+          "result": "AudioQueueStart failed (stop) / 1937010544"
+        },
+        {
+          "format": "6ch_44.1kHz_24bit_60Hz_HDR",
+          "result": "AudioQueueStart failed (stop) / 1937010544"
+        },
+        {
+          "format": "2ch_44.1kHz_20bit_60Hz_HDR",
+          "result": "AudioQueueStart failed (stop) / 1937010544"
+        },
+        {
+          "format": "2ch_44.1kHz_20bit_60Hz_after_killall_coreaudiod",
+          "result": "AudioQueueStart failed (stop) / 1937010544"
+        },
+        {
+          "format": "2ch_48kHz_16bit_60Hz",
+          "result": "AudioQueueStart failed (stop) / 1937010544"
+        },
+        {
+          "format": "2ch_48kHz_16bit_30Hz",
+          "result": "AudioQueueStart failed (stop) / 1937010544"
+        }
+      ],
+      "dcpav_audio_driver": [
+        {
+          "name": "DCPAVAudioDriver(iop-dcpext-nub)",
+          "clock_domain": 1835100526,
+          "device_uid_prefix": "4C2D2272",
+          "transfer_count": 237
+        }
+      ]
+    },
+    "cross_os_control": "Same hub, HDMI cable, TV, and V7-SF-HPD2 firmware deliver working HDMI audio on Windows 11 and Nintendo Switch 2 (23.6.0); failure also reproduced on macOS 26 in bus-powered stock Sink mode (0x2109:0x0103)."
+  }
+}

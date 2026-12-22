@@ -1,0 +1,360 @@
+{
+  "utc": "2026-12-22T18:05:50Z",
+  "host": {
+    "machine_name": "MacBook Air (13-inch, M3)",
+    "machine_model": "Mac15,12",
+    "model_number": "MXCR3LL/A",
+    "chip_type": "Apple M3",
+    "cpu_topology": "8 cores (4 performance + 4 efficiency)",
+    "physical_memory": "16 GB",
+    "arch": "arm64",
+    "macos_version": "26.6.2",
+    "macos_build": "25G83",
+    "darwin_kernel": "25.6.0 (xnu-12377.161.14~5 / RELEASE_ARM64_T8122)",
+    "boot_rom_version": "18000.161.10",
+    "usbc_controller": "AppleHPMInterfaceType10 / AppleT8122USBXHCI (2x Thunderbolt / USB 4 ports)",
+    "display_pipeline": "AppleCLCD2 / DCPAVFamilyProxy / DCPAVAudioDriver (iop-dcpext-nub)"
+  },
+  "firmware_reference": "V7-SF-HPD2 (CRC-16/USB 0x2076, FW1) + stock 138.81.2.38 (CRC 0x6111, FW2)",
+  "note": "Sanitized macOS 26.6.2 IORegistry (AppleSmartBattery UsbHvcMenu + IOPortTransportStateCC) measurements. Zero serial numbers, UUIDs, MACs, or local IPs.",
+  "charger_pdo_ab_matrix": {
+    "baseus_100w_ccxfk100ce": {
+      "direct": {
+        "watts": 100,
+        "negotiated_mv": 20000,
+        "negotiated_ma": 5000,
+        "selected_pdo_index": 4,
+        "pdo_menu": [
+          {
+            "Index": 0,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 5000
+          },
+          {
+            "Index": 1,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 9000
+          },
+          {
+            "Index": 2,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 12000
+          },
+          {
+            "Index": 3,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 15000
+          },
+          {
+            "Index": 4,
+            "MaxCurrent": 5000,
+            "MaxVoltage": 20000
+          }
+        ],
+        "is_charging": true,
+        "system_power_in_mw": null,
+        "system_voltage_in_mv": null
+      },
+      "via_hub_hot_add": {
+        "watts": 82,
+        "negotiated_mv": 20000,
+        "negotiated_ma": 4100,
+        "selected_pdo_index": 4,
+        "pdo_menu": [
+          {
+            "Index": 0,
+            "MaxCurrent": 100,
+            "MaxVoltage": 5000
+          },
+          {
+            "Index": 1,
+            "MaxCurrent": 1000,
+            "MaxVoltage": 9000
+          },
+          {
+            "Index": 2,
+            "MaxCurrent": 1500,
+            "MaxVoltage": 12000
+          },
+          {
+            "Index": 3,
+            "MaxCurrent": 2670,
+            "MaxVoltage": 15000
+          },
+          {
+            "Index": 4,
+            "MaxCurrent": 4100,
+            "MaxVoltage": 20000
+          }
+        ],
+        "is_charging": true,
+        "system_power_in_mw": 41083,
+        "system_voltage_in_mv": 19048
+      },
+      "via_hub_prepowered_replug": {
+        "watts": 82,
+        "negotiated_mv": 20000,
+        "negotiated_ma": 4100,
+        "selected_pdo_index": 4,
+        "pdo_menu": [
+          {
+            "Index": 0,
+            "MaxCurrent": 100,
+            "MaxVoltage": 5000
+          },
+          {
+            "Index": 1,
+            "MaxCurrent": 1000,
+            "MaxVoltage": 9000
+          },
+          {
+            "Index": 2,
+            "MaxCurrent": 1500,
+            "MaxVoltage": 12000
+          },
+          {
+            "Index": 3,
+            "MaxCurrent": 2670,
+            "MaxVoltage": 15000
+          },
+          {
+            "Index": 4,
+            "MaxCurrent": 4100,
+            "MaxVoltage": 20000
+          }
+        ],
+        "is_charging": true,
+        "system_power_in_mw": 40776,
+        "system_voltage_in_mv": 19054
+      }
+    },
+    "dell_65w_la65nm190": {
+      "direct_sop_vid": "0x413C",
+      "direct": {
+        "watts": 65,
+        "negotiated_mv": 20000,
+        "negotiated_ma": 3250,
+        "selected_pdo_index": 3,
+        "pdo_menu": [
+          {
+            "Index": 0,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 5000
+          },
+          {
+            "Index": 1,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 9000
+          },
+          {
+            "Index": 2,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 15000
+          },
+          {
+            "Index": 3,
+            "MaxCurrent": 3250,
+            "MaxVoltage": 20000
+          }
+        ],
+        "is_charging": false,
+        "system_power_in_mw": 0,
+        "system_voltage_in_mv": 0
+      },
+      "via_hub_settled": {
+        "watts": 54,
+        "negotiated_mv": 20000,
+        "negotiated_ma": 2700,
+        "selected_pdo_index": 3,
+        "pdo_menu": [
+          {
+            "Index": 0,
+            "MaxCurrent": 800,
+            "MaxVoltage": 5000
+          },
+          {
+            "Index": 1,
+            "MaxCurrent": 1780,
+            "MaxVoltage": 9000
+          },
+          {
+            "Index": 2,
+            "MaxCurrent": 2670,
+            "MaxVoltage": 15000
+          },
+          {
+            "Index": 3,
+            "MaxCurrent": 2700,
+            "MaxVoltage": 20000
+          }
+        ],
+        "is_charging": true,
+        "system_power_in_mw": 29072,
+        "system_voltage_in_mv": 19809
+      }
+    },
+    "nintendo_switch2_oem_60w": {
+      "direct_sop_vid_pid": "0x057E:0x206B",
+      "direct": {
+        "watts": 60,
+        "negotiated_mv": 20000,
+        "negotiated_ma": 3000,
+        "selected_pdo_index": 3,
+        "pdo_menu": [
+          {
+            "Index": 0,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 5000
+          },
+          {
+            "Index": 1,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 9000
+          },
+          {
+            "Index": 2,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 15000
+          },
+          {
+            "Index": 3,
+            "MaxCurrent": 3000,
+            "MaxVoltage": 20000
+          }
+        ],
+        "is_charging": false,
+        "system_power_in_mw": 0,
+        "system_voltage_in_mv": 0
+      },
+      "via_hub": {
+        "watts": 49,
+        "negotiated_mv": 20000,
+        "negotiated_ma": 2450,
+        "selected_pdo_index": 3,
+        "pdo_menu": [
+          {
+            "Index": 0,
+            "MaxCurrent": 800,
+            "MaxVoltage": 5000
+          },
+          {
+            "Index": 1,
+            "MaxCurrent": 1780,
+            "MaxVoltage": 9000
+          },
+          {
+            "Index": 2,
+            "MaxCurrent": 2670,
+            "MaxVoltage": 15000
+          },
+          {
+            "Index": 3,
+            "MaxCurrent": 2450,
+            "MaxVoltage": 20000
+          }
+        ],
+        "is_charging": false,
+        "system_power_in_mw": 0,
+        "system_voltage_in_mv": 0
+      }
+    }
+  },
+  "live_sop_discover_identity_and_hpd": {
+    "bus_powered_bare_no_hdmi": {
+      "sop_cc": [
+        {
+          "transport": "Port-USB-C@1/CC",
+          "active": true,
+          "sop_vendor_id_dec": 8457,
+          "sop_vendor_id_hex": "0x2109",
+          "sop_product_id_dec": 259,
+          "sop_product_id_hex": "0x0103"
+        }
+      ],
+      "dp_transport": [
+        {
+          "active": false,
+          "hpd_state": 0,
+          "hpd_state_desc": "Unknown",
+          "lane_count": 0,
+          "max_lane_count": 2,
+          "link_rate": 0,
+          "link_rate_desc": "No Link",
+          "role_desc": "Source"
+        }
+      ]
+    },
+    "bus_powered_with_4k60_hdmi": {
+      "sop_cc": [
+        {
+          "transport": "Port-USB-C@1/CC",
+          "active": true,
+          "sop_vendor_id_dec": 8457,
+          "sop_vendor_id_hex": "0x2109",
+          "sop_product_id_dec": 259,
+          "sop_product_id_hex": "0x0103"
+        }
+      ],
+      "dp_transport": [
+        {
+          "active": true,
+          "hpd_state": 2,
+          "hpd_state_desc": "High",
+          "lane_count": 2,
+          "max_lane_count": 2,
+          "link_rate": 4,
+          "link_rate_desc": "8.1 Gbps (HBR3)",
+          "role_desc": "Source"
+        }
+      ]
+    },
+    "prepowered_100w_cold_attach_with_4k60_hdmi": {
+      "sop_cc": [
+        {
+          "transport": "Port-USB-C@1/CC",
+          "active": true,
+          "sop_vendor_id_dec": 1406,
+          "sop_vendor_id_hex": "0x057E",
+          "sop_product_id_dec": 8290,
+          "sop_product_id_hex": "0x2062"
+        }
+      ],
+      "dp_transport": [
+        {
+          "active": true,
+          "hpd_state": 2,
+          "hpd_state_desc": "High",
+          "lane_count": 2,
+          "max_lane_count": 2,
+          "link_rate": 4,
+          "link_rate_desc": "8.1 Gbps (HBR3)",
+          "role_desc": "Source"
+        }
+      ]
+    },
+    "nintendo_60w_no_hdmi_no_phantom_monitor": {
+      "sop_cc": [
+        {
+          "transport": "Port-USB-C@2/CC",
+          "active": true,
+          "sop_vendor_id_dec": 8457,
+          "sop_vendor_id_hex": "0x2109",
+          "sop_product_id_dec": 259,
+          "sop_product_id_hex": "0x0103"
+        }
+      ],
+      "dp_transport": [
+        {
+          "active": false,
+          "hpd_state": 0,
+          "hpd_state_desc": "Unknown",
+          "lane_count": 0,
+          "max_lane_count": 2,
+          "link_rate": 0,
+          "link_rate_desc": "No Link",
+          "role_desc": "Source"
+        }
+      ]
+    }
+  }
+}
