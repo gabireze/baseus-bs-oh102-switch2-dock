@@ -36,6 +36,13 @@ jobs:
       - name: Run offline unit & 8051 simulation test suite
         run: pytest -v
 
+      - name: Run SDCC (sdas8051) & uCsim (s51) differential verification (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sdcc sdcc-ucsim
+          REQUIRE_SDCC=1 pytest -v tests/test_sdcc_differential.py
+
       - name: Verify CLI entrypoint
         run: sw2-oh102 --version
 
