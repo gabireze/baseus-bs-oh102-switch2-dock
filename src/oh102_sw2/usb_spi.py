@@ -437,12 +437,14 @@ def _persist_report_atomic(log_path: Path, report: Dict) -> None:
         dir=str(log_path.parent),
     )
     tmp_path = Path(tmp_name)
+    replaced = False
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(payload)
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp_path, log_path)
+        replaced = True
         if os.name != "nt":
             try:
                 dir_fd = os.open(str(log_path.parent), os.O_RDONLY)
@@ -453,10 +455,11 @@ def _persist_report_atomic(log_path: Path, report: Dict) -> None:
             except OSError:
                 pass
     except (Exception, KeyboardInterrupt):
-        try:
-            tmp_path.unlink(missing_ok=True)
-        except OSError:
-            pass
+        if not replaced:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
         raise
 
 
@@ -465,8 +468,17 @@ def _persist_report_safely(
     report: Dict,
     *,
     stage: Optional[str] = None,
+    suppress_interrupt: bool = False,
 ) -> bool:
-    """Atomically persist JSON report without ever masking an in-flight exception or interrupt."""
+    """Atomically persist JSON report while distinguishing telemetry errors from Ctrl+C.
+
+    - Ordinary exceptions (e.g. OSError) are recorded in `logging_errors` and never mask
+      an in-flight error or block emergency rollback.
+    - KeyboardInterrupt is re-raised during active-operation checkpoints (`suppress_interrupt=False`)
+      so voluntary cancellation halts safely before starting another destructive stage.
+    - During error/interrupt teardown (`suppress_interrupt=True`), a secondary KeyboardInterrupt
+      is recorded without masking the primary exception or entering recursive persistence.
+    """
     if log_path is None:
         return True
     prev_seq = report.get("checkpoint_sequence", 0)
@@ -478,7 +490,25 @@ def _persist_report_safely(
     try:
         _persist_report_atomic(log_path, report)
         return True
-    except (Exception, KeyboardInterrupt) as log_exc:
+    except KeyboardInterrupt as kbd_exc:
+        report["checkpoint_sequence"] = prev_seq
+        report["last_checkpoint_at_utc"] = prev_ts
+        errs = report.setdefault("logging_errors", [])
+        errs.append(
+            {
+                "stage": stage or report.get("active_stage") or "finalize",
+                "timestamp_utc": now,
+                "error": _format_exception(kbd_exc),
+            }
+        )
+        if suppress_interrupt:
+            print(
+                f"WARNING: Interrupted while persisting final flash audit log to {log_path}",
+                file=sys.stderr,
+            )
+            return False
+        raise
+    except Exception as log_exc:
         report["checkpoint_sequence"] = prev_seq
         report["last_checkpoint_at_utc"] = prev_ts
         errs = report.setdefault("logging_errors", [])
@@ -587,6 +617,7 @@ def flash_vl103_guarded(
     current_stage = "validation"
     log_path_verified_safe = False
     destructive_write_started = False
+    in_flight_error = False
 
     def _set_stage(stage: str) -> None:
         nonlocal current_stage
@@ -763,9 +794,10 @@ def flash_vl103_guarded(
                 _set_stage("stage3_fw1_rollback")
                 report["rollback_attempted"] = True
                 report["final_known_state"] = "fw1_rollback_in_progress_uncertain_fw2_stock_present"
-                # Emergency rollback MUST proceed even if log storage fails.
-                _checkpoint(mandatory=False)
                 try:
+                    # Emergency rollback proceeds on storage errors (OSError),
+                    # while an explicit Ctrl+C is recorded without extra writes.
+                    _checkpoint(mandatory=False)
                     rb_rep = write_vl103_bank_verified(
                         spi, VL103_FW1_START, stock_vl103, "FW1_auto_rollback_stock"
                     )
@@ -863,6 +895,7 @@ def flash_vl103_guarded(
         )
         return report
     except KeyboardInterrupt as kbd_exc:
+        in_flight_error = True
         if report["failed_stage"] is None:
             report["failed_stage"] = current_stage
         if report["original_error"] is None:
@@ -871,6 +904,7 @@ def flash_vl103_guarded(
         report["status"] = "interrupted"
         raise
     except Exception as exc:
+        in_flight_error = True
         if report["failed_stage"] is None:
             report["failed_stage"] = current_stage
         if report["original_error"] is None:
@@ -890,4 +924,13 @@ def flash_vl103_guarded(
         report["finished_at_utc"] = finished
         report["updated_at_utc"] = finished
         if log_path_verified_safe:
-            _persist_report_safely(log_path, report, stage=current_stage)
+            try:
+                _persist_report_safely(
+                    log_path,
+                    report,
+                    stage=current_stage if in_flight_error else "finalize",
+                    suppress_interrupt=in_flight_error,
+                )
+            except KeyboardInterrupt:
+                report["interruption_type"] = "KeyboardInterrupt"
+                raise

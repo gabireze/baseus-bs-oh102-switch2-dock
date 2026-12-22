@@ -2,6 +2,24 @@
 
 All notable changes to `baseus-bs-oh102-switch2-dock` (`sw2-oh102`) are documented in this file.
 
+## [0.1.4] - 2026-12-21
+
+Maintenance and intermediate-checkpoint interruption-safety release. No firmware, 8051 assembly, hook, offset, USB-PD, or CRC changes were made; the generated `V7-SF-HPD2` firmware image remains **100% bit-for-bit identical** to the physically validated `v0.1.0` / `v0.1.1` / `v0.1.2` / `v0.1.3` image (`CRC-16/USB 0x2076`, `SHA-256 e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d`).
+
+### Fixed
+- **Prevented swallowed `KeyboardInterrupt` during intermediate checkpoints:** Separated ordinary telemetry I/O errors (`except Exception`) from voluntary `Ctrl+C` (`except KeyboardInterrupt`) in `_persist_report_safely()` via an explicit `suppress_interrupt` context flag (default `False`).
+  - **Safe cancellation after `FW2` verification:** Pressing `Ctrl+C` during the post-`FW2` checkpoint now halts cleanly before `FW1` (`status: "interrupted"`, `failed_stage: "stage2_fw2_stock_mirror"`, `final_known_state: "fw2_stock_verified_fw1_unchanged"`, zero operations on `FW1`, CLI exit code `130`).
+  - **Safe cancellation before optional `FW2` clear during `restore --clear-fw2`:** Pressing `Ctrl+C` during the post-`FW1` restore checkpoint now halts cleanly before `stage3b_fw2_clear` (`status: "interrupted"`, `failed_stage: "stage3_fw1_flash"`, `final_known_state: "fw1_stock_verified_fw2_preserved"`, `FW2` preserved intact, CLI exit code `130`).
+- **Context-aware `finally:` and rollback teardown:** `suppress_interrupt=True` is now used only when an exception or primary `KeyboardInterrupt` is already in flight (preventing secondary interrupts or disk failures from masking the primary error or entering recursive writes), while a first `KeyboardInterrupt` during final success persistence still propagates without discarding Stage 4 verification evidence.
+- **Post-replace temp cleanup guard:** `_persist_report_atomic()` tracks `replaced` so a post-`os.replace()` interrupt never attempts to unlink an already-promoted temp file.
+
+### Verification
+- Expanded offline test suite from 46 to **63 passing tests** (+17 new tests), permanently incorporating all independent Codex audit scenarios (`mandatory_io`, `optional_kbd`, `restore_kbd`, `fw1_program_kbd`), `KeyboardInterrupt` across every checkpoint boundary, combined double-interrupt/rollback/storage-failure tests, fine-grained `fsync`/`replace` atomicity tests, and isolated CLI subprocess exit-code `130` tests.
+- Confirmed **0 of 8 failures** on the unmodified independent audit suite (`auditar-checkpoint-013.py`).
+- Verified unchanged deterministic firmware hashes against stock `VL103 138.81.2.38` (`CRC 0x6111`):
+  - `V7-SF-HPD2`: `CRC 0x2076`, `SHA-256 e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d`
+  - Full `512 KiB` SPI (`FW1=V7-SF-HPD2`, `FW2=Stock`): `SHA-256 6a3f65d15f54bb384d93a91e8a0ad60176bec5ba8e2cea1c0ba97ddc43a7494d`
+
 ## [0.1.3] - 2026-12-21
 
 Maintenance, transactional checkpoint, and interruption-safety release. No firmware, assembly, hook, offset, or CRC changes were made; the generated `V7-SF-HPD2` firmware image remains **100% bit-for-bit identical** to the physically validated `v0.1.0` / `v0.1.1` / `v0.1.2` image (`CRC-16/USB 0x2076`, `SHA-256 e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d`).
