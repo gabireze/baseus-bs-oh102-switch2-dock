@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "baseus-bs-oh102-switch2-dock"
+version = "0.1.0"
+description = "Hardware-validated Nintendo Switch 2 (23.6.0) 4K@60Hz HDR10 dock patcher, 8051 research, and guarded dual-bank WinUSB SPI toolkit for the Baseus BS-OH102 (StarJoy 8-in-1) USB-C Hub."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Gabriel de Rezende Gonçalves" }
+]
+keywords = [
+    "nintendo-switch-2",
+    "switch2",
+    "dock",
+    "baseus",
+    "bs-oh102",
+    "vl103",
+    "vl822",
+    "usb-pd",
+    "displayport-alt-mode",
+    "hdr10",
+    "8051",
+    "spi-flash",
+    "reverse-engineering",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Hardware",
+    "Topic :: Software Development :: Embedded Systems",
+]
+
+[project.urls]
+Homepage = "https://github.com/gabireze/baseus-bs-oh102-switch2-dock"
+Repository = "https://github.com/gabireze/baseus-bs-oh102-switch2-dock"
+Issues = "https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues"
+Documentation = "https://github.com/gabireze/baseus-bs-oh102-switch2-dock#documentation"
+"Hub Hardware Research" = "https://github.com/gabireze/baseus-bs-oh102-research"
+
+[project.scripts]
+sw2-oh102 = "oh102_sw2.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

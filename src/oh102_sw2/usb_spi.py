@@ -1,0 +1,519 @@
+"""Guarded WinUSB SPI flash transport for Baseus BS-OH102 (VL822 06D4 -> Puya P25Q40H).
+
+WARNING — USE AT YOUR OWN RISK:
+  Flashing SPI NOR flash on a live USB-C hub carries an inherent risk of permanently
+  bricking the device if power is lost, USB communication drops, or the unit uses a
+  different hardware/firmware revision. This transport was physically validated across
+  7 full dual-bank flash cycles on the author's own Baseus BS-OH102 (VL822 06D4 +
+  VL103 138.81.2.38 + Puya P25Q40H), but NO WARRANTY OR GUARANTEE is provided for
+  any other unit.
+"""
+from __future__ import annotations
+
+import ctypes as c
+import json
+import struct
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from typing import Dict, Protocol, Tuple
+
+from .constants import (
+    EXPECTED_JEDEC_P25Q40H,
+    GUARDED_WRITE_HI,
+    GUARDED_WRITE_LO,
+    SPI_FLASH_SIZE,
+    SPI_PAGE_CHUNK,
+    SPI_SECTOR_SIZE,
+    STOCK_VL103_CRC16_USB,
+    STOCK_VL103_SHA256,
+    VL103_FW1_END,
+    VL103_FW1_START,
+    VL103_FW2_END,
+    VL103_FW2_START,
+    VL103_IMAGE_SIZE,
+    VL822_REGION_END,
+)
+from .crc import sha256_hex, verify_vl103_crc
+
+
+class SafetyViolationError(RuntimeError):
+    """Raised whenever a hard hardware/address/integrity safety lock blocks an operation."""
+
+
+def assert_erase_address_allowed(addr: int) -> None:
+    if addr % SPI_SECTOR_SIZE != 0 or not (GUARDED_WRITE_LO <= addr <= GUARDED_WRITE_HI - SPI_SECTOR_SIZE):
+        raise SafetyViolationError(
+            f"HARD SAFETY LOCK: Refused 4 KiB sector erase at 0x{addr:06X} "
+            f"(allowed range: [0x{GUARDED_WRITE_LO:06X}, 0x{GUARDED_WRITE_HI:06X}))"
+        )
+
+
+def assert_program_address_allowed(addr: int, length: int) -> None:
+    if (
+        length != SPI_PAGE_CHUNK
+        or addr % SPI_PAGE_CHUNK != 0
+        or not (GUARDED_WRITE_LO <= addr <= GUARDED_WRITE_HI - SPI_PAGE_CHUNK)
+    ):
+        raise SafetyViolationError(
+            f"HARD SAFETY LOCK: Refused {length}-byte program at 0x{addr:06X} "
+            f"(allowed range: [0x{GUARDED_WRITE_LO:06X}, 0x{GUARDED_WRITE_HI:06X}))"
+        )
+
+
+class SpiTransport(Protocol):
+    def read_jedec(self) -> bytes: ...
+    def read_sr1(self) -> int: ...
+    def read_sr2(self) -> int: ...
+    def read_range(self, start: int, length: int) -> bytes: ...
+    def erase_4k_guarded(self, addr: int) -> Tuple[int, float]: ...
+    def program_64_guarded(self, addr: int, data: bytes) -> Tuple[int, float]: ...
+
+
+@dataclass(frozen=True)
+class DiscoveredDevice:
+    device_path: str
+    service: str
+    parent_verified_rev_06d4: bool
+
+
+def discover_billboard_device() -> DiscoveredDevice:
+    """Discover the Baseus BS-OH102 internal VIA Billboard (`2109:8818`) on Windows."""
+    if sys.platform != "win32":
+        raise RuntimeError(
+            "Direct WinUSB SPI access requires Windows. "
+            "All offline commands (`inspect`, `verify`, `build`) work on Linux, macOS, and Windows."
+        )
+
+    ps_cmd = r"""
+    $ErrorActionPreference = 'Stop'
+    $devs = Get-PnpDevice -PresentOnly -Status OK | Where-Object { $_.InstanceId -match '^USB\\VID_2109&PID_8818\\' }
+    if (-not $devs) { throw 'No active USB\VID_2109&PID_8818 device found.' }
+    $b = @($devs)[0]
+    $parentId = ($b | Get-PnpDeviceProperty -KeyName 'DEVPKEY_Device_Parent').Data
+    $svc = ($b | Get-PnpDeviceProperty -KeyName 'DEVPKEY_Device_Service').Data
+    $parent = Get-PnpDevice -PresentOnly -InstanceId $parentId
+    $parentHwIds = @($parent | Get-PnpDeviceProperty -KeyName 'DEVPKEY_Device_HardwareIds').Data
+    [pscustomobject]@{
+        instance_id = $b.InstanceId
+        service = $svc
+        parent_hwids = $parentHwIds
+    } | ConvertTo-Json -Compress
+    """
+    raw = subprocess.check_output(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
+        timeout=20,
+    ).decode("utf-8")
+    info = json.loads(raw)
+    if str(info["service"]).upper() != "WINUSB":
+        raise SafetyViolationError(
+            f"Expected WINUSB service on 2109:8818, got {info['service']!r}"
+        )
+    hwids = [str(s).upper() for s in info["parent_hwids"]]
+    if not any("VID_2109&PID_2822&REV_06D4" in s for s in hwids):
+        raise SafetyViolationError(
+            f"Parent USB hub is NOT VIA VL822 REV_06D4 (found: {hwids}). Refusing access."
+        )
+    dev_path = (
+        "\\\\?\\"
+        + info["instance_id"].replace("\\", "#")
+        + "#{a5dcbf10-6530-11d2-901f-00c04fb951ed}"
+    )
+    return DiscoveredDevice(
+        device_path=dev_path,
+        service=str(info["service"]),
+        parent_verified_rev_06d4=True,
+    )
+
+
+class _UsbSetupPacket(c.LittleEndianStructure):
+    _pack_ = 1
+    _fields_ = [
+        ("bmRequestType", c.c_uint8),
+        ("bRequest", c.c_uint8),
+        ("wValue", c.c_uint16),
+        ("wIndex", c.c_uint16),
+        ("wLength", c.c_uint16),
+    ]
+
+
+class GuardedWinUsbSpi:
+    """Native Windows `winusb.dll` transport over VIA Billboard `2109:8818`."""
+
+    def __init__(self, device_path: str):
+        if sys.platform != "win32":
+            raise RuntimeError("GuardedWinUsbSpi requires Windows (winusb.dll)")
+        from ctypes import wintypes as w
+
+        self._w = w
+        self.device_path = device_path
+        self.k = c.WinDLL("kernel32.dll", use_last_error=True)
+        self.usb = c.WinDLL("winusb.dll", use_last_error=True)
+        self.k.CreateFileW.argtypes = [
+            w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD, w.DWORD, w.HANDLE
+        ]
+        self.k.CreateFileW.restype = w.HANDLE
+        self.k.CloseHandle.argtypes = [w.HANDLE]
+        self.usb.WinUsb_Initialize.argtypes = [w.HANDLE, c.POINTER(w.HANDLE)]
+        self.usb.WinUsb_Initialize.restype = w.BOOL
+        self.usb.WinUsb_QueryInterfaceSettings.argtypes = [w.HANDLE, c.c_ubyte, w.LPVOID]
+        self.usb.WinUsb_QueryInterfaceSettings.restype = w.BOOL
+        self.usb.WinUsb_ControlTransfer.argtypes = [
+            w.HANDLE, _UsbSetupPacket, w.LPVOID, w.ULONG, c.POINTER(w.ULONG), w.LPVOID
+        ]
+        self.usb.WinUsb_ControlTransfer.restype = w.BOOL
+        self.usb.WinUsb_Free.argtypes = [w.HANDLE]
+        self.h = None
+        self.u = None
+
+    def __enter__(self) -> "GuardedWinUsbSpi":
+        w = self._w
+        h = self.k.CreateFileW(self.device_path, 0xC0000000, 3, None, 3, 0x40000000, None)
+        if h == c.c_void_p(-1).value:
+            raise OSError(f"CreateFileW failed: {c.WinError(c.get_last_error())}")
+        self.h = h
+        u = w.HANDLE()
+        if not self.usb.WinUsb_Initialize(h, c.byref(u)):
+            self.k.CloseHandle(h)
+            self.h = None
+            raise OSError(f"WinUsb_Initialize failed: {c.WinError(c.get_last_error())}")
+        self.u = u
+        desc = (c.c_ubyte * 9)()
+        if not self.usb.WinUsb_QueryInterfaceSettings(u, 0, desc):
+            raise OSError(f"WinUsb_QueryInterfaceSettings failed: {c.WinError(c.get_last_error())}")
+        if bytes(desc[:6]) != bytes.fromhex("090400000011"):
+            raise SafetyViolationError(
+                f"Unexpected USB interface descriptor: {bytes(desc).hex()} (expected Billboard class 0x11)"
+            )
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        if self.u is not None:
+            self.usb.WinUsb_Free(self.u)
+            self.u = None
+        if self.h is not None:
+            self.k.CloseHandle(self.h)
+            self.h = None
+
+    def _ctrl_in(self, raw_setup: bytes, length: int) -> bytes:
+        assert len(raw_setup) == 8 and raw_setup[0] == 0xC0
+        buf = (c.c_ubyte * length)()
+        actual = self._w.ULONG()
+        ok = self.usb.WinUsb_ControlTransfer(
+            self.u, _UsbSetupPacket.from_buffer_copy(raw_setup), buf, length, c.byref(actual), None
+        )
+        if not ok:
+            raise OSError(f"WinUsb_ControlTransfer IN failed: {c.WinError(c.get_last_error())}")
+        if actual.value != length:
+            raise RuntimeError(f"Short USB IN transfer: {actual.value}/{length}")
+        return bytes(buf)
+
+    def _ctrl_out(self, raw_setup: bytes, payload: bytes = b"") -> None:
+        assert len(raw_setup) == 8 and raw_setup[0] == 0x40
+        n = len(payload)
+        buf = (c.c_ubyte * n)(*payload) if n > 0 else None
+        actual = self._w.ULONG()
+        ok = self.usb.WinUsb_ControlTransfer(
+            self.u, _UsbSetupPacket.from_buffer_copy(raw_setup), buf, n, c.byref(actual), None
+        )
+        if not ok:
+            raise OSError(f"WinUsb_ControlTransfer OUT failed: {c.WinError(c.get_last_error())}")
+        if actual.value != n:
+            raise RuntimeError(f"Short USB OUT transfer: {actual.value}/{n}")
+
+    def read_jedec(self) -> bytes:
+        return self._ctrl_in(bytes.fromhex("c0c19f0000000400"), 4)
+
+    def read_sr1(self) -> int:
+        return self._ctrl_in(bytes.fromhex("c0c1050000000100"), 1)[0]
+
+    def read_sr2(self) -> int:
+        return self._ctrl_in(bytes.fromhex("c0c1350000000100"), 1)[0]
+
+    def read_64(self, addr: int) -> bytes:
+        if not (0 <= addr <= SPI_FLASH_SIZE - SPI_PAGE_CHUNK and addr % SPI_PAGE_CHUNK == 0):
+            raise ValueError(f"Invalid read_64 address: 0x{addr:06X}")
+        setup = bytes([0xC0, 0xC4, 0x03]) + addr.to_bytes(3, "big") + struct.pack("<H", SPI_PAGE_CHUNK)
+        return self._ctrl_in(setup, SPI_PAGE_CHUNK)
+
+    def read_range(self, start: int, length: int) -> bytes:
+        if start % SPI_PAGE_CHUNK != 0 or length % SPI_PAGE_CHUNK != 0:
+            raise ValueError("start and length must be 64-byte aligned")
+        return b"".join(self.read_64(a) for a in range(start, start + length, SPI_PAGE_CHUNK))
+
+    def _wren_and_check(self) -> None:
+        self._ctrl_out(bytes.fromhex("40c1060000000000"))
+        sr1 = self.read_sr1()
+        if (sr1 & 0x03) != 0x02:
+            raise RuntimeError(f"SPI WREN failed to latch WEL=1 cleanly (SR1=0x{sr1:02X})")
+
+    def _wait_wip(self, timeout_s: float = 2.0) -> Tuple[int, float]:
+        t0 = time.perf_counter()
+        polls = 0
+        while True:
+            sr1 = self.read_sr1()
+            polls += 1
+            if (sr1 & 0x01) == 0:
+                return polls, (time.perf_counter() - t0) * 1000.0
+            if (time.perf_counter() - t0) > timeout_s:
+                raise RuntimeError(f"SPI WIP timeout after {timeout_s}s (SR1=0x{sr1:02X})")
+            time.sleep(0.001)
+
+    def erase_4k_guarded(self, addr: int) -> Tuple[int, float]:
+        assert_erase_address_allowed(addr)
+        self._wren_and_check()
+        setup = bytes([0x40, 0xC4, 0x20]) + addr.to_bytes(3, "big") + struct.pack("<H", 0)
+        self._ctrl_out(setup)
+        return self._wait_wip(timeout_s=2.0)
+
+    def program_64_guarded(self, addr: int, data: bytes) -> Tuple[int, float]:
+        assert_program_address_allowed(addr, len(data))
+        if data == b"\xff" * SPI_PAGE_CHUNK:
+            return 0, 0.0
+        self._wren_and_check()
+        setup = bytes([0x40, 0xD4, 0x02]) + addr.to_bytes(3, "big") + struct.pack("<H", SPI_PAGE_CHUNK)
+        self._ctrl_out(setup, data)
+        return self._wait_wip(timeout_s=1.0)
+
+
+def read_and_verify_double_dump(spi: SpiTransport) -> Tuple[bytes, Dict]:
+    """Perform a full 512 KiB read-only SPI dump twice and require bit-for-bit equality."""
+    t0 = time.perf_counter()
+    jedec = spi.read_jedec()
+    sr1 = spi.read_sr1()
+    sr2 = spi.read_sr2()
+    if jedec[:3] != EXPECTED_JEDEC_P25Q40H:
+        raise SafetyViolationError(
+            f"Unexpected SPI JEDEC ID {jedec.hex()} (expected Puya P25Q40H 856013)"
+        )
+    pass1 = spi.read_range(0, SPI_FLASH_SIZE)
+    pass2 = spi.read_range(0, SPI_FLASH_SIZE)
+    if pass1 != pass2:
+        raise SafetyViolationError(
+            "Double-read verification FAILED: pass 1 and pass 2 differed. "
+            "Disconnect hub for 10 s, reconnect solo to PC, and retry."
+        )
+    return pass1, {
+        "size_bytes": len(pass1),
+        "sha256": sha256_hex(pass1),
+        "jedec_hex": jedec.hex(),
+        "sr1": f"0x{sr1:02X}",
+        "sr2": f"0x{sr2:02X}",
+        "double_read_verified": True,
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+    }
+
+
+def write_vl103_bank_verified(
+    spi: SpiTransport,
+    base_addr: int,
+    image32k: bytes,
+    label: str,
+) -> Dict:
+    if base_addr not in (VL103_FW1_START, VL103_FW2_START) or len(image32k) != VL103_IMAGE_SIZE:
+        raise SafetyViolationError(
+            f"Invalid VL103 bank write request: base=0x{base_addr:06X}, len={len(image32k)}"
+        )
+    crc_ok, stored_crc, calc_crc = verify_vl103_crc(image32k)
+    if not crc_ok:
+        raise SafetyViolationError(
+            f"Refusing to flash image with invalid CRC-16/USB: stored=0x{stored_crc:04X}, calc=0x{calc_crc:04X}"
+        )
+
+    t0 = time.perf_counter()
+    sector_logs = []
+    for s_idx in range(8):
+        s_addr = base_addr + s_idx * SPI_SECTOR_SIZE
+        expected_sector = image32k[s_idx * SPI_SECTOR_SIZE : (s_idx + 1) * SPI_SECTOR_SIZE]
+        ok = False
+        attempts = 0
+        se_ms = 0.0
+        pp_blocks = 0
+        for attempt in range(1, 4):
+            attempts = attempt
+            _, se_ms = spi.erase_4k_guarded(s_addr)
+            if spi.read_range(s_addr, SPI_SECTOR_SIZE) != b"\xff" * SPI_SECTOR_SIZE:
+                continue
+            pp_blocks = 0
+            for off in range(0, SPI_SECTOR_SIZE, SPI_PAGE_CHUNK):
+                blk = expected_sector[off : off + SPI_PAGE_CHUNK]
+                if blk != b"\xff" * SPI_PAGE_CHUNK:
+                    spi.program_64_guarded(s_addr + off, blk)
+                    pp_blocks += 1
+            if spi.read_range(s_addr, SPI_SECTOR_SIZE) == expected_sector:
+                ok = True
+                break
+        if not ok:
+            raise RuntimeError(
+                f"Sector verification failed for {label} at 0x{s_addr:06X} after {attempts} attempts"
+            )
+        sector_logs.append(
+            {
+                "sector": f"0x{s_addr:06X}",
+                "attempts": attempts,
+                "erase_ms": round(se_ms, 2),
+                "programmed_64b_blocks": pp_blocks,
+                "verified": True,
+            }
+        )
+
+    rb_full = spi.read_range(base_addr, VL103_IMAGE_SIZE)
+    if rb_full != image32k:
+        raise RuntimeError(f"Full 32 KiB bank readback verification failed for {label}")
+
+    return {
+        "label": label,
+        "base": f"0x{base_addr:06X}",
+        "sha256": sha256_hex(rb_full),
+        "crc16_usb": f"0x{stored_crc:04X}",
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+        "sectors": sector_logs,
+    }
+
+
+def flash_vl103_guarded(
+    spi: SpiTransport,
+    backup_512k: bytes,
+    target_32k: bytes,
+    *,
+    acknowledge_brick_risk: bool,
+    is_stock_restore: bool = False,
+    clear_fw2_on_stock: bool = False,
+) -> Dict:
+    """Execute the 4-stage guarded dual-bank VL103 flash workflow."""
+    if not acknowledge_brick_risk:
+        raise SafetyViolationError(
+            "Flashing blocked: caller must explicitly acknowledge brick risk "
+            "(--i-understand-brick-risk)."
+        )
+    if len(backup_512k) != SPI_FLASH_SIZE:
+        raise SafetyViolationError(f"Backup must be exactly {SPI_FLASH_SIZE} bytes (512 KiB)")
+    if len(target_32k) != VL103_IMAGE_SIZE:
+        raise SafetyViolationError(f"Target image must be exactly {VL103_IMAGE_SIZE} bytes (32 KiB)")
+
+    stock_vl103 = backup_512k[VL103_FW1_START:VL103_FW1_END]
+    stock_sha = sha256_hex(stock_vl103)
+    stock_crc_ok, stock_crc, _ = verify_vl103_crc(stock_vl103)
+    if not stock_crc_ok or stock_sha != STOCK_VL103_SHA256 or stock_crc != STOCK_VL103_CRC16_USB:
+        raise SafetyViolationError(
+            "Backup FW1 slice does not match verified Baseus BS-OH102 stock VL103 138.81.2.38 "
+            f"(got sha256={stock_sha}, crc=0x{stock_crc:04X}). Refusing to flash."
+        )
+
+    target_crc_ok, target_crc, _ = verify_vl103_crc(target_32k)
+    if not target_crc_ok:
+        raise SafetyViolationError("Target 32 KiB image failed CRC-16/USB validation")
+
+    t1 = time.perf_counter()
+    jedec = spi.read_jedec()
+    sr1 = spi.read_sr1()
+    sr2 = spi.read_sr2()
+    if jedec[:3] != EXPECTED_JEDEC_P25Q40H:
+        raise SafetyViolationError(f"Unexpected SPI JEDEC ID: {jedec.hex()} (expected 856013)")
+    if sr1 != 0x00 or sr2 != 0x00:
+        raise SafetyViolationError(
+            f"Unexpected SPI status registers before flash: SR1=0x{sr1:02X}, SR2=0x{sr2:02X}"
+        )
+
+    live_before = spi.read_range(0, SPI_FLASH_SIZE)
+    if live_before[:VL822_REGION_END] != backup_512k[:VL822_REGION_END]:
+        raise SafetyViolationError(
+            "ABORT: Live VL822 region (0x00000..0x1FFFF) differs from supplied 512 KiB backup!"
+        )
+    if live_before[VL103_FW2_END:] != b"\xff" * (SPI_FLASH_SIZE - VL103_FW2_END):
+        raise SafetyViolationError(
+            "ABORT: Live SPI tail (0x30000..0x7FFFF) is not 100% 0xFF!"
+        )
+
+    report: Dict = {
+        "target_sha256": sha256_hex(target_32k),
+        "target_crc16_usb": f"0x{target_crc:04X}",
+        "is_stock_restore": is_stock_restore,
+        "stage1_preflight": {
+            "jedec_hex": jedec.hex(),
+            "sr1": f"0x{sr1:02X}",
+            "sr2": f"0x{sr2:02X}",
+            "vl822_region_matches_backup": True,
+            "tail_30000_7ffff_all_ff": True,
+            "live_fw1_sha256_before": sha256_hex(live_before[VL103_FW1_START:VL103_FW1_END]),
+            "live_fw2_is_stock_before": live_before[VL103_FW2_START:VL103_FW2_END] == stock_vl103,
+            "elapsed_ms": round((time.perf_counter() - t1) * 1000.0, 1),
+        },
+    }
+
+    if not is_stock_restore:
+        if live_before[VL103_FW2_START:VL103_FW2_END] == stock_vl103:
+            report["stage2_fw2_stock_mirror"] = {
+                "status": "already_present_and_verified",
+                "sha256": STOCK_VL103_SHA256,
+            }
+        else:
+            report["stage2_fw2_stock_mirror"] = write_vl103_bank_verified(
+                spi, VL103_FW2_START, stock_vl103, "FW2_stock_fallback"
+            )
+
+    try:
+        report["stage3_fw1_flash"] = write_vl103_bank_verified(
+            spi,
+            VL103_FW1_START,
+            target_32k,
+            "FW1_stock_restore" if is_stock_restore else "FW1_v7_sf_hpd2",
+        )
+    except Exception as exc:
+        report["stage3_error"] = str(exc)
+        if not is_stock_restore:
+            report["auto_rollback_fw1_stock"] = write_vl103_bank_verified(
+                spi, VL103_FW1_START, stock_vl103, "FW1_auto_rollback_stock"
+            )
+        raise
+
+    if is_stock_restore and clear_fw2_on_stock:
+        for s_addr in range(VL103_FW2_START, VL103_FW2_END, SPI_SECTOR_SIZE):
+            spi.erase_4k_guarded(s_addr)
+        report["stage3b_fw2_erased"] = (
+            spi.read_range(VL103_FW2_START, VL103_IMAGE_SIZE) == b"\xff" * VL103_IMAGE_SIZE
+        )
+
+    t4 = time.perf_counter()
+    live_after = spi.read_range(0, SPI_FLASH_SIZE)
+    sr1_after = spi.read_sr1()
+    sr2_after = spi.read_sr2()
+    jedec_after = spi.read_jedec()
+
+    vl822_ok = live_after[:VL822_REGION_END] == backup_512k[:VL822_REGION_END]
+    fw1_ok = live_after[VL103_FW1_START:VL103_FW1_END] == target_32k
+    if is_stock_restore and clear_fw2_on_stock:
+        fw2_ok = live_after[VL103_FW2_START:VL103_FW2_END] == b"\xff" * VL103_IMAGE_SIZE
+    elif is_stock_restore:
+        fw2_ok = live_after[VL103_FW2_START:VL103_FW2_END] in (
+            stock_vl103,
+            b"\xff" * VL103_IMAGE_SIZE,
+        )
+    else:
+        fw2_ok = live_after[VL103_FW2_START:VL103_FW2_END] == stock_vl103
+    tail_ok = live_after[VL103_FW2_END:] == b"\xff" * (SPI_FLASH_SIZE - VL103_FW2_END)
+    status_ok = (
+        sr1_after == 0x00 and sr2_after == 0x00 and jedec_after[:3] == EXPECTED_JEDEC_P25Q40H
+    )
+
+    all_ok = bool(vl822_ok and fw1_ok and fw2_ok and tail_ok and status_ok)
+    report["stage4_full_512k_audit"] = {
+        "vl822_00000_1ffff_matches_backup": vl822_ok,
+        "fw1_20000_27fff_matches_target": fw1_ok,
+        "fw1_sha256": sha256_hex(live_after[VL103_FW1_START:VL103_FW1_END]),
+        "fw2_28000_2ffff_valid": fw2_ok,
+        "fw2_sha256": sha256_hex(live_after[VL103_FW2_START:VL103_FW2_END]),
+        "tail_30000_7ffff_all_ff": tail_ok,
+        "jedec_hex": jedec_after.hex(),
+        "sr1": f"0x{sr1_after:02X}",
+        "sr2": f"0x{sr2_after:02X}",
+        "full_512k_sha256": sha256_hex(live_after),
+        "elapsed_ms": round((time.perf_counter() - t4) * 1000.0, 1),
+        "ALL_CHECKS_PASSED": all_ok,
+    }
+    if not all_ok:
+        raise RuntimeError(
+            f"STAGE 4 AUDIT FAILED — DO NOT UNPLUG HUB: {json.dumps(report['stage4_full_512k_audit'])}"
+        )
+    return report

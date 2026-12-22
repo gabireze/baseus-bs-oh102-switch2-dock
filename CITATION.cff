@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "Baseus BS-OH102 — Nintendo Switch 2 4K@60Hz HDR10 Dock Patcher & Research"
+message: "If you reference this Nintendo Switch 2 dock patcher, VL103 138.81.2.38 reverse engineering, or physical test results, please cite it as below."
+type: software
+authors:
+  - family-names: "de Rezende Gonçalves"
+    given-names: "Gabriel"
+repository-code: "https://github.com/gabireze/baseus-bs-oh102-switch2-dock"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-21"
+keywords:
+  - nintendo-switch-2
+  - switch2-dock
+  - baseus
+  - bs-oh102
+  - vl103
+  - vl822
+  - usb-pd
+  - displayport-alt-mode
+  - hdr10
+  - 8051
+  - reverse-engineering

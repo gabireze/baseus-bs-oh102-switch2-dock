@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# Never commit firmware dumps, vendor binaries, PDFs, or private logs
+*.bin
+*.rom
+*.hex
+*.cab
+*.cap
+*.pcap
+*.pcapng
+*.pdf
+dumps/
+backups/
+flash_logs/
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,202 @@
+<div align="center">
+
+# Baseus BS-OH102 — Nintendo Switch 2 4K@60Hz HDR10 Dock Patcher & Research
+
+**Hardware-validated `VL103` (`138.81.2.38`) 8051 firmware patcher (`V7-SF-HPD2`), full 7-iteration Switch 2 (`23.6.0`) test campaign, and guarded dual-bank WinUSB SPI toolkit that turns the Baseus BS-OH102 (StarJoy 8-in-1 USB-C Hub) into a working Nintendo Switch 2 4K@60Hz HDR10 TV dock — with NO video-chip SPI patch required.**
+
+[![CI](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/actions/workflows/ci.yml/badge.svg)](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/gabireze/baseus-bs-oh102-switch2-dock?display_name=tag&sort=semver)](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/releases)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Zero Dependencies](https://img.shields.io/badge/runtime%20deps-0%20(no%20SDCC%20needed)-brightgreen)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+[Validated Results](#validated-switch-2-2360-results) · [Supported Hardware](#supported-hardware-exact-revision-required) · [Quickstart](#quickstart-windows--offline-any-os) · [Known Limits](#known-limitations--pending-tests) · [Other VL103 Hubs](docs/05-porting-to-other-vl103-hubs.md) · [Documentation](#documentation)
+
+</div>
+
+---
+
+> [!IMPORTANT]
+> **Zero Proprietary Binaries & Companion Hardware Repo:** This repository contains **zero vendor firmware binaries** (`.bin`/`.rom`/`.cab`) and **zero vendor PDFs**. It builds the exact hardware-validated `V7-SF-HPD2` image (`CRC 0x2076`) deterministically from **a dump of your own hub** using our built-in zero-dependency 8051 assembler (no SDCC needed).
+> For the hub-only hardware teardown, SPI flash map, and standalone non-console USB-PD/DP research, see our companion repository: **[gabireze/baseus-bs-oh102-research](https://github.com/gabireze/baseus-bs-oh102-research)**.
+
+> [!WARNING]
+> **Use Strictly at Your Own Risk:** Flashing modified firmware onto SPI NOR flash can **permanently brick your hub** if power is interrupted, USB disconnects mid-write, or your unit uses a different PCB revision, SPI IC, or firmware version. This project was physically validated on the **author's own Baseus BS-OH102 unit** (`VL822 06D4` + `VL103 138.81.2.38` + `Puya P25Q40H` + Realtek `"Dp1.4"` FW `2.0`) on **Nintendo Switch 2 system `23.6.0`**. **No warranty or guarantee is provided for any other unit or future console updates.** Read [SECURITY.md](SECURITY.md) before proceeding.
+
+---
+
+## Why This Hub Is Special for Switch 2
+
+Unlike `RTD2142`-based hubs (such as the Cable Matters `201031-BLK`, which output washed-out BT.709 HDR on Switch 2 until their 2 MiB DisplayPort bridge SPI flash is also patched), the **Baseus BS-OH102 (StarJoy 8-in-1)** contains a **Realtek `"Dp1.4"` (FW `2.0`) SST bridge** that outputs **4K (`2160p`) @ 60 Hz HDR10 with normal, vivid colors on Switch 2 (`23.6.0`) completely stock!**
+
+That means **only the 32 KiB `VIA Labs VL103` (`138.81.2.38`) USB-PD firmware** needs to be patched — directly over USB via the hub's internal Billboard interface (`2109:8818`), with automatic dual-bank **`FW2` factory contingency** and **1-command restoration** back to stock.
+
+---
+
+## Validated Switch 2 (`23.6.0`) Results
+
+Physically validated on **Nintendo Switch 2 (system `23.6.0`, bottom USB-C port, VRR OFF)** + **Samsung 4K HDR TV (`Input Signal Plus` ON)** using both a **Baseus 100 W GaN charger (`CCXFK100CE` + 240 W cable)** and the **official Nintendo Switch 2 AC adapter**, running **`V7-SF-HPD2` (`CRC-16/USB 0x2076`)**:
+
+| Scenario / Feature | Status (`V7-SF-HPD2`) | Physical Observation |
+|---|---|---|
+| **Resolution & Frame Rate** | **PASS (4K@60Hz)** | Native `2160p @ 60 Hz` on TV |
+| **HDR10 Color Accuracy** | **PASS (Normal Colors)** | Switch 2 detects TV HDR, HDR calibration works, vivid non-washed-out colors on stock Realtek `"Dp1.4"` FW `2.0` |
+| **HDMI Audio & Controllers** | **PASS** | Audio and controller input work immediately |
+| **Chargers Tested** | **PASS (2/2)** | Baseus 100 W GaN (`CCXFK100CE`) **and** Official Nintendo Switch 2 charger |
+| **Scenario 1: First plug (console unlocked)** | **PASS (100%)** | Direct 4K HDR10 + audio to TV |
+| **Scenario 2: Consecutive hot replugs (unlocked, 2–3×)** | **PASS (100%)** | Direct 4K HDR10 every time, no lock/unlock workaround needed |
+| **Scenario 3: Sleep → Wake while docked** | **PASS (100%)** | TV leaves HDMI on sleep; returns directly to 4K HDR10 on wake |
+| **Scenario 4: Plug while already locked → unlock** | **Known Edge Case** | 1st unlock gives no TV signal; **1 lock → unlock cycle while connected** recovers immediately without unplugging |
+| **VRR (Variable Refresh Rate)** | **Not Supported** | Realtek `"Dp1.4"` FW `2.0` has `vrr_range = 0` — **turn VRR OFF** in Switch 2 settings |
+| **SPI Flash Safety (7 physical cycles)** | **PASS (7/7 attempt #1)** | Every 4 KiB sector verified on attempt #1; `VL822` untouched; stock `138.81.2.38` mirrored in `FW2` (`0x28000–0x2FFFF`) |
+
+Full chronology of all **7 physical flash iterations** (including what failed in `V6-5W`, `V6-5W-PlanB`, `V7-Diag-SW2`, `V7-Dual`, `V7-Diag-SF`, and `V7-SF-HPD`, and how each root cause was solved) is documented in **[docs/01-physical-validation-campaign.md](docs/01-physical-validation-campaign.md)**.
+
+---
+
+## Supported Hardware (Exact Revision Required)
+
+Baseus and other hub makers sometimes change internal chips or firmware across production batches under the same model name. `sw2-oh102` **refuses to patch or flash** any hub that does not match **every single requirement** below:
+
+| Component | Required Value | Verified By |
+|---|---|---|
+| **Hub Model** | Baseus **BS-OH102** (StarJoy 8-in-1 USB-C Hub) | Physical inspection |
+| **USB Hub Controller** | VIA Labs **`VL822`** (`VID_2109&PID_2822&REV_06D4`) + Billboard `2109:8818` (`WINUSB`) | Automatic check in `sw2-oh102 dump` / `flash` |
+| **Shared SPI Flash** | Puya **`P25Q40H`** (`512 KiB`, `JEDEC 85 60 13`, `SR1=0x00`, `SR2=0x00`) | Automatic check in `sw2-oh102 dump` / `flash` |
+| **DP → HDMI Bridge** | Realtek OUI `00:E0:4C`, `"Dp1.4"`, HW `0x30`, FW `2.0` | Measured via Linux DPCD |
+| **Stock `VL103` Firmware** | **`138.81.2.38`** (`32 KiB`, `CRC-16/USB = 0x6111`) | Automatic `SHA-256` lock |
+
+| Image | Size | Exact `SHA-256` | `CRC-16/USB` |
+|---|---|---|---|
+| Stock `VL103 138.81.2.38` (required input) | `32 KiB` | `fedf2a43c9cf8b8dfbad6e773d9af59e6a5ff7417d53ce0b260d94f615e8fd56` | `0x6111` |
+| **`V7-SF-HPD2`** (deterministic output) | `32 KiB` | `e63a41098d4816861c081642dab45673d07e6f16e655c8844e3ff358982a474d` | `0x2076` |
+
+> Have a **different `VL103` hub** (or a different Baseus BS-OH102 revision)? See **[docs/05-porting-to-other-vl103-hubs.md](docs/05-porting-to-other-vl103-hubs.md)** for the exact disassembly signatures (`0x18FB` DRP race, `0x1451` `300 ms` HPD gate, `0x0F46` `DP Status Update`, HPD bits) so you can port these fixes to your firmware!
+
+---
+
+## Architecture & What `V7-SF-HPD2` Changes
+
+```mermaid
+flowchart LR
+    SW2["Nintendo Switch 2 (23.6.0)<br/>Bottom USB-C Port · VRR OFF"]
+    PSU["USB-C PD Charger<br/>(Baseus 100W or Nintendo OEM)"]
+
+    subgraph Hub["Baseus BS-OH102 (StarJoy 8-in-1)"]
+        VL103["VIA Labs VL103 (8051)<br/>FW1: V7-SF-HPD2 (0x2076)<br/>FW2: Stock 138.81.2.38 (0x6111)"]
+        VL822["VIA Labs VL822 (06D4)<br/>Untouched Stock (0x00000..0x1FFFF)<br/>Billboard 2109:8818 (WinUSB SPI)"]
+        RTK["Realtek 'Dp1.4' FW 2.0<br/>Stock (No Patch Needed!)<br/>4K@60Hz HDR10 Normal Colors"]
+    end
+
+    TV["4K HDR TV (HDMI 2.0b)<br/>Input Signal Plus ON"]
+
+    SW2 <-->|"CC / PD 3.0 + Nintendo 057E VDM"| VL103
+    PSU <-->|"Port B PD-IN"| VL103
+    SW2 -->|"DP 1.4 HBR3 (2 Lanes)"| RTK --> TV
+    SW2 <-->|"USB 3.2 / 2.0"| VL822
+```
+
+Inside the `VL103 138.81.2.38` 8051 firmware, `V7-SF-HPD2` installs **11 guarded hooks** and **1,907 bytes** in the erased `0x7000–0x7FFE` code cave:
+
+1. **Source-First Port A DRP Policy (`0x18FB → 0x7D60`, `s2_policy`):** Fixes the stock Sink-first DRP race so the hub advertises `Unattached.SRC` (`0x44=0x05, 0x45=0x06`) whenever external PD power is active, lifting authentication reliability from ~20% to **100%**.
+2. **Official Switch 2 Dock Identity & 6-Stage VDM Responder (`0x0C99`, `0x0D19`, `0x5B3A`):** Advertises `057E:2062`, SVIDs `(057E, FF01)`, and responds to Nintendo `057E` Structured & Unstructured VDMs (including `0x02 = 0003006E`, `0x04`/`0x06`, and `0x23(1)`/`0x23(0)`/`0x20` Sleep/Wake). In **bus-powered Sink mode** (no charger attached, e.g. Windows/Mac solo), stays **100% stock `2109:0103` + `FF01`**.
+3. **Clean `DP Status Update` (`0x0F46 → 0x7DC0`) + `300 ms` HPD-Gate Safe Pump (`0x13C3 → 0x7700 / 0x7630`):** Solves our key Baseus `138.81.2.38` discovery — stock `0x1451–0x1457` silently discards `DP Attention` (`CLR 0x1B`) while `XDATA[0x0070].7 == 0` during the first `300 ms` after `DP Configure`. Holding `SLEEP_WAKE_PEND` until `XDATA[0x0070].7 == 1` and `bit 0x25 == 1` fixed hot replugs cleanly.
+4. **15.0 V `>= 2.60 A` 5.0 W Hub Power Reserve (`0x2FCC`/`0x2FD3 → 0x7B40`):** Advertises `15.0 V / 2.67 A` (~40 W) on 45 W+ chargers and preserves `>= 15.0 V / 2.60 A` on 39 W chargers, while leaving `5 V`, `9 V`, `20 V`, and `< 2.60 A` `15 V` PDOs 100% stock.
+
+---
+
+## Quickstart (Windows + Offline Any OS)
+
+Requires **Python 3.10+** (zero third-party runtime dependencies; no SDCC compiler needed).
+
+```bash
+git clone https://github.com/gabireze/baseus-bs-oh102-switch2-dock.git
+cd baseus-bs-oh102-switch2-dock
+pip install -e ".[dev]"
+pytest -v
+```
+
+### 1. Create a Double-Verified 512 KiB Factory Backup (Windows, Read-Only)
+
+> Plug the Baseus BS-OH102 **by itself** (no charger, no HDMI, no peripherals) directly into your Windows PC after leaving it fully unplugged for ~10 seconds.
+
+```bash
+sw2-oh102 dump --output backups/bs-oh102-stock-512k.bin
+```
+
+Keep `backups/bs-oh102-stock-512k.bin` safe forever — it is your exact factory image.
+
+### 2. Verify Revision & Deterministically Build `V7-SF-HPD2` (Any OS, Offline)
+
+```bash
+sw2-oh102 verify backups/bs-oh102-stock-512k.bin
+sw2-oh102 build --input backups/bs-oh102-stock-512k.bin \
+    --output build/v7_sf_hpd2.bin \
+    --manifest build/v7_sf_hpd2_manifest.json
+```
+
+Confirm `"reproducibility_verified": true` and `"output_crc16_usb": "0x2076"`.
+
+### 3. Guarded Dual-Bank Flash (Windows — USE AT YOUR OWN RISK)
+
+Read **[docs/04-step-by-step-guide.md](docs/04-step-by-step-guide.md)** first. This command verifies `JEDEC 856013`, `SR1/SR2=0x00`, and your `VL822` region, mirrors stock `138.81.2.38` into **`FW2` (`0x28000–0x2FFFF`)** first, flashes `V7-SF-HPD2` into **`FW1` (`0x20000–0x27FFF`)**, and reads back all `524,288` bytes (`ALL_CHECKS_PASSED: true`):
+
+```bash
+sw2-oh102 flash --backup backups/bs-oh102-stock-512k.bin \
+    --image build/v7_sf_hpd2.bin \
+    --log flash_logs/v7_sf_hpd2_flash.json \
+    --i-understand-brick-risk
+```
+
+After `"ALL_CHECKS_PASSED": true`, unplug the hub for ~10 seconds. On your Switch 2, disable **VRR**, connect HDMI (TV *Input Signal Plus* ON) + PD charger to the hub, and plug the hub into the Switch 2's **bottom USB-C port**.
+
+### 4. Restore 100% Factory Stock Anytime (Windows)
+
+```bash
+sw2-oh102 restore --backup backups/bs-oh102-stock-512k.bin \
+    --clear-fw2 \
+    --log flash_logs/restore_stock.json \
+    --i-understand-brick-risk
+```
+
+---
+
+## Known Limitations & Pending Tests
+
+We document every known edge case and untested combination openly (full details in [docs/06-open-items-and-roadmap.md](docs/06-open-items-and-roadmap.md)):
+
+- **Known Edge Case — Scenario 4 (plugging Switch 2 while already locked):** Unlocking on the 1st try after plugging while asleep produces no TV signal; pressing power once to sleep and waking again while connected brings up 4K HDR10 immediately.
+- **VRR Not Supported:** The Realtek `"Dp1.4"` FW `2.0` converter does not support Adaptive-Sync/VRR (`vrr_range = 0`); keep VRR disabled on Switch 2.
+- **Pending Physical Test #1 — Windows/macOS laptop WITH external PD charger plugged into PD-IN on `V7-SF-HPD2`:** Because `V7-SF-HPD2` removed the pre-`DR_SWAP` dual-profile probe (which blocked Switch 2 in `V6`/`V7-Dual`), **bus-powered Sink mode (no charger)** stays 100% stock `2109:0103`, while **Source+PD3 (with charger)** advertises `057E:2062` + `(057E, FF01)` + `DP Status Update = 0x1A`. Physical validation of `V7-SF-HPD2` on a Windows laptop **with a PD charger connected** is still pending.
+- **Pending Physical Test #2 — Gigabit Ethernet (`ASIX AX88179A`) & USB-A peripherals while docked on Switch 2:** Confirmed working on Windows/Linux, not yet tested on Switch 2 in TV mode.
+- **Hardware Recovery Limit:** Dual-bank `FW2` protects against interrupted writes / corrupted CRC in `FW1`, **not** against a CRC-valid firmware hang. A 3.3 V SPI programmer (`CH341A` verified 3.3 V + SOIC-8 clip) is the only unconditional hardware recovery safety net.
+
+---
+
+## Documentation
+
+1. [01 — Complete 7-Iteration Physical Validation Campaign (Successes, Failures & Logs)](docs/01-physical-validation-campaign.md)
+2. [02 — Root Causes & `VL103 138.81.2.38` Architecture (`0x18FB`, `300 ms` HPD Gate, `0x0F46`, VDM Stages)](docs/02-root-causes-and-architecture.md)
+3. [03 — Video, 4K@60Hz HDR10 & Multichannel Audio (Linux, Windows & Switch 2)](docs/03-video-hdr10-and-audio.md)
+4. [04 — Beginner-Safe Step-by-Step Guide, Restoration & Troubleshooting](docs/04-step-by-step-guide.md)
+5. [05 — Porting Guide for Other `VL103` / `VL822` / `VL817` USB-C Hubs](docs/05-porting-to-other-vl103-hubs.md)
+6. [06 — Open Items, Pending Tests & Future Roadmap (`V8-Dual` & Scenario 4)](docs/06-open-items-and-roadmap.md)
+7. [07 — Master References, Datasheets, Community Repos & Credits](docs/07-references-and-credits.md)
+8. [08 — The Complete Research Journey (56 Milestones, Dead Ends & Prototype Evolution `V1`→`V7`)](docs/08-full-research-journey.md)
+9. [09 — Community Testing, Verification & Reproduction Tutorial (Windows, Linux Live, Switch 2 & `Sim8051`)](docs/09-testing-and-verification-tutorial.md)
+10. [10 — Shared SPI WinUSB Protocol, Canary `0x07F000` Proof & `CH341A` Hardware Recovery](docs/10-spi-canary-and-recovery.md)
+11. [V7-SF-HPD2 8051 Assembly Hook Map](firmware/vl103_138_81_2_38/README.md)
+
+---
+
+## Credits & Companion Projects
+
+All Baseus BS-OH102 hardware characterization, `VL822 06D4` / `VL103 138.81.2.38` reverse engineering (including `0x18FB`, the `300 ms` `XDATA[0x0070].7` gate at `0x1451–0x1457`, `dp_status_hook` at `0x0F46`, native HPD bits `0x1B`/`0x21`/`0x25`, Realtek `"Dp1.4"` HDR10 validation, guarded WinUSB dual-bank flasher, custom 8051 assembler/simulator, and 7-iteration physical campaign) are original work by **Gabriel de Rezende Gonçalves**.
+
+This project builds on and gratefully credits the broader Switch 2 USB-PD open-source ecosystem — especially [`mkopec/switch2-hub-patcher`](https://github.com/mkopec/switch2-hub-patcher), [`theofficialgman/switch2-hub-patcher` PR #2](https://github.com/mkopec/switch2-hub-patcher/pull/2), [`sap6/s2dock`](https://github.com/sap6/s2dock), [`doublegate/switch2-hub-patcher`](https://github.com/doublegate/switch2-hub-patcher), [`8796n/nyan-real-firmware-kit`](https://github.com/8796n/nyan-real-firmware-kit), LTT Labs CY4500 USB-PD captures, and [`fwupd/fwupd#2940`](https://github.com/fwupd/fwupd/issues/2940). See **[docs/07-references-and-credits.md](docs/07-references-and-credits.md)** for full citations.
+
+## License
+
+Released under the [MIT License](LICENSE) (`Copyright (c) 2026 Gabriel de Rezende Gonçalves`).
+
+> This license covers **only the original Python scripts, 8051 assembly patches, test suites, and documentation** in this repository. Original vendor firmware images remain the intellectual property of their respective owners and are **not** included or distributed here.
