@@ -12,13 +12,19 @@ from __future__ import annotations
 
 import ctypes as c
 import json
+import os
 import struct
 import subprocess
 import sys
+import tempfile
 import time
+import uuid
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Optional, Protocol, Tuple
+from typing import Dict, Optional, Protocol, Sequence, Tuple
+
+from . import __version__
 
 from .constants import (
     EXPECTED_JEDEC_P25Q40H,
@@ -375,15 +381,127 @@ def write_vl103_bank_verified(
     }
 
 
+def _utc_now_iso() -> str:
+    """Return current UTC timestamp in ISO-8601 format with trailing Z."""
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _paths_refer_to_same_target(path_a: Path, path_b: Path) -> bool:
+    """Return True if two paths refer to the same file, including symlinks and equivalent paths."""
+    try:
+        if path_a.exists() and path_b.exists() and os.path.samefile(path_a, path_b):
+            return True
+    except OSError:
+        pass
+    norm_a = os.path.normcase(os.path.realpath(str(path_a)))
+    norm_b = os.path.normcase(os.path.realpath(str(path_b)))
+    return norm_a == norm_b
+
+
+def assert_log_path_safe(
+    log_path: Optional[Path],
+    protected_paths: Optional[Sequence[Optional[Path]]] = None,
+) -> None:
+    """Refuse any `--log` path that points to a directory or collides with protected input files."""
+    if log_path is None:
+        return
+    if log_path.exists() and log_path.is_dir():
+        raise SafetyViolationError(
+            f"Refusing to use --log path '{log_path}': destination is an existing directory."
+        )
+    if protected_paths:
+        for protected in protected_paths:
+            if protected is None:
+                continue
+            if _paths_refer_to_same_target(log_path, protected):
+                raise SafetyViolationError(
+                    f"Refusing to overwrite protected input file '{protected}' with --log path '{log_path}'."
+                )
+
+
+def _persist_report_atomic(log_path: Path, report: Dict) -> None:
+    """Atomically write JSON report via same-directory temp file, flush, fsync, and os.replace."""
+    if log_path.exists() and log_path.is_dir():
+        raise IsADirectoryError(f"Log path is an existing directory: {log_path}")
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(report, indent=2) + "\n"
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{log_path.name}.",
+        suffix=".tmp",
+        dir=str(log_path.parent),
+    )
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, log_path)
+        if os.name != "nt":
+            try:
+                dir_fd = os.open(str(log_path.parent), os.O_RDONLY)
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
+            except OSError:
+                pass
+    except Exception:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
 def _persist_report_safely(log_path: Optional[Path], report: Dict) -> None:
-    """Persist JSON report without ever masking an in-flight exception."""
+    """Atomically persist JSON report without ever masking an in-flight exception."""
     if log_path is None:
         return
     try:
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        log_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        _persist_report_atomic(log_path, report)
     except Exception as log_exc:
         print(f"WARNING: Failed to persist flash audit log to {log_path}: {log_exc}", file=sys.stderr)
+
+
+def new_flash_report(
+    *,
+    is_stock_restore: bool,
+    target_32k: Optional[bytes] = None,
+    operation_id: Optional[str] = None,
+) -> Dict:
+    """Create a structured telemetry report dictionary with UTC timestamps and progress metadata."""
+    now = _utc_now_iso()
+    return {
+        "operation_id": operation_id or str(uuid.uuid4()),
+        "tool_version": __version__,
+        "started_at_utc": now,
+        "updated_at_utc": now,
+        "finished_at_utc": None,
+        "status": "in_progress",
+        "last_completed_stage": None,
+        "last_verified_region": None,
+        "final_audit_status": "pending",
+        "failed_stage": None,
+        "original_error": None,
+        "rollback_attempted": False,
+        "rollback_succeeded": None,
+        "rollback_report": None,
+        "secondary_rollback_error": None,
+        "final_known_state": "unmodified_before_write",
+        "is_stock_restore": is_stock_restore,
+        "matched_profile": None,
+        "target_sha256": sha256_hex(target_32k) if target_32k else None,
+        "target_crc16_usb": None,
+    }
+
+
+def _build_approved_targets(stock_vl103: bytes) -> Dict[str, bytes]:
+    """Deterministically rebuild the approved V7-SF-HPD2 target from the verified stock slice."""
+    rebuilt, _ = build_v7_sf_hpd2(stock_vl103, allow_synthetic=False)
+    if sha256_hex(rebuilt) != V7_SF_HPD2_SHA256:
+        raise SafetyViolationError("Internal safety error: rebuilt V7-SF-HPD2 SHA-256 mismatch")
+    return {"v7-sf-hpd2": rebuilt}
 
 
 def _match_approved_target(
@@ -391,7 +509,6 @@ def _match_approved_target(
     target_32k: bytes,
     *,
     is_stock_restore: bool,
-    approved_targets: Optional[Dict[str, bytes]] = None,
 ) -> str:
     """Require `target_32k` to match either stock (restore) or deterministically rebuilt V7-SF-HPD2."""
     if is_stock_restore:
@@ -401,15 +518,7 @@ def _match_approved_target(
             )
         return "stock"
 
-    candidates: Dict[str, bytes]
-    if approved_targets is not None:
-        candidates = approved_targets
-    else:
-        rebuilt, _ = build_v7_sf_hpd2(stock_vl103, allow_synthetic=False)
-        if sha256_hex(rebuilt) != V7_SF_HPD2_SHA256:
-            raise SafetyViolationError("Internal safety error: rebuilt V7-SF-HPD2 SHA-256 mismatch")
-        candidates = {"v7-sf-hpd2": rebuilt}
-
+    candidates = _build_approved_targets(stock_vl103)
     for pname, expected_bytes in candidates.items():
         if target_32k == expected_bytes:
             return pname
@@ -431,25 +540,39 @@ def flash_vl103_guarded(
     is_stock_restore: bool = False,
     clear_fw2_on_stock: bool = False,
     log_path: Optional[Path] = None,
-    approved_targets: Optional[Dict[str, bytes]] = None,
+    protected_paths: Optional[Sequence[Optional[Path]]] = None,
+    operation_id: Optional[str] = None,
 ) -> Dict:
-    """Execute the 4-stage guarded dual-bank VL103 flash workflow with resilient failure logging."""
-    report: Dict = {
-        "status": "in_progress",
-        "failed_stage": None,
-        "original_error": None,
-        "rollback_attempted": False,
-        "rollback_succeeded": None,
-        "rollback_report": None,
-        "secondary_rollback_error": None,
-        "final_known_state": "unmodified_before_write",
-        "is_stock_restore": is_stock_restore,
-        "matched_profile": None,
-        "target_sha256": sha256_hex(target_32k) if target_32k else None,
-        "target_crc16_usb": None,
-    }
+    """Execute the 4-stage guarded dual-bank VL103 flash workflow with atomic checkpoint telemetry."""
+    report = new_flash_report(
+        is_stock_restore=is_stock_restore,
+        target_32k=target_32k,
+        operation_id=operation_id,
+    )
     current_stage = "validation"
+    log_path_verified_safe = False
+    destructive_write_started = False
+
+    def _checkpoint(*, required_before_write: bool = False) -> None:
+        report["updated_at_utc"] = _utc_now_iso()
+        if log_path is None or not log_path_verified_safe:
+            return
+        if required_before_write and not destructive_write_started:
+            try:
+                _persist_report_atomic(log_path, report)
+            except Exception as log_exc:
+                report["final_known_state"] = "unmodified_before_write"
+                raise SafetyViolationError(
+                    f"Aborting before SPI write: requested --log destination '{log_path}' is unavailable: {log_exc}"
+                ) from log_exc
+        else:
+            _persist_report_safely(log_path, report)
+
     try:
+        assert_log_path_safe(log_path, protected_paths)
+        log_path_verified_safe = True
+        _checkpoint(required_before_write=True)
+
         if not acknowledge_brick_risk:
             raise SafetyViolationError(
                 "Flashing blocked: caller must explicitly acknowledge brick risk "
@@ -478,8 +601,9 @@ def flash_vl103_guarded(
             stock_vl103,
             target_32k,
             is_stock_restore=is_stock_restore,
-            approved_targets=approved_targets,
         )
+        report["last_completed_stage"] = "validation"
+        _checkpoint(required_before_write=True)
 
         current_stage = "stage1_preflight"
         t1 = time.perf_counter()
@@ -513,6 +637,9 @@ def flash_vl103_guarded(
             "live_fw2_is_stock_before": live_before[VL103_FW2_START:VL103_FW2_END] == stock_vl103,
             "elapsed_ms": round((time.perf_counter() - t1) * 1000.0, 1),
         }
+        report["last_completed_stage"] = "stage1_preflight"
+        report["last_verified_region"] = "preflight_full_512k"
+        _checkpoint(required_before_write=True)
 
         current_stage = "stage2_fw2_stock_mirror"
         if not is_stock_restore:
@@ -522,12 +649,25 @@ def flash_vl103_guarded(
                     "sha256": STOCK_VL103_SHA256,
                 }
             else:
+                report["final_known_state"] = "fw2_write_in_progress_uncertain_fw1_unmodified"
+                _checkpoint(required_before_write=True)
+                destructive_write_started = True
                 report["stage2_fw2_stock_mirror"] = write_vl103_bank_verified(
                     spi, VL103_FW2_START, stock_vl103, "FW2_stock_fallback"
                 )
+            report["last_completed_stage"] = "stage2_fw2_stock_mirror"
+            report["last_verified_region"] = "fw2_28000_2ffff_stock"
             report["final_known_state"] = "fw2_stock_verified_before_fw1_write"
+            _checkpoint()
 
         current_stage = "stage3_fw1_flash"
+        report["final_known_state"] = (
+            "fw1_restore_in_progress_uncertain"
+            if is_stock_restore
+            else "fw1_write_in_progress_uncertain_fw2_stock_present"
+        )
+        _checkpoint(required_before_write=not destructive_write_started)
+        destructive_write_started = True
         try:
             report["stage3_fw1_flash"] = write_vl103_bank_verified(
                 spi,
@@ -535,11 +675,19 @@ def flash_vl103_guarded(
                 target_32k,
                 "FW1_stock_restore" if is_stock_restore else f"FW1_{report['matched_profile']}",
             )
+            report["last_completed_stage"] = "stage3_fw1_flash"
+            report["last_verified_region"] = (
+                "fw1_20000_27fff_stock" if is_stock_restore else "fw1_20000_27fff_target"
+            )
+            report["final_known_state"] = "fw1_written_pending_final_audit"
+            _checkpoint()
         except Exception as exc:
             report["failed_stage"] = current_stage
             report["original_error"] = str(exc)
             if not is_stock_restore:
                 report["rollback_attempted"] = True
+                report["final_known_state"] = "fw1_rollback_in_progress_uncertain_fw2_stock_present"
+                _checkpoint()
                 try:
                     rb_rep = write_vl103_bank_verified(
                         spi, VL103_FW1_START, stock_vl103, "FW1_auto_rollback_stock"
@@ -547,6 +695,7 @@ def flash_vl103_guarded(
                     report["rollback_succeeded"] = True
                     report["rollback_report"] = rb_rep
                     report["status"] = "failed_rolled_back"
+                    report["last_verified_region"] = "fw1_20000_27fff_stock_rollback"
                     report["final_known_state"] = "fw1_rolled_back_to_stock_and_fw2_stock"
                 except Exception as rb_exc:
                     report["rollback_succeeded"] = False
@@ -555,16 +704,23 @@ def flash_vl103_guarded(
                     report["final_known_state"] = "fw1_uncertain_rollback_failed_fw2_stock_present"
             else:
                 report["status"] = "failed"
-                report["final_known_state"] = "fw1_restore_interrupted"
+                report["final_known_state"] = "fw1_restore_interrupted_uncertain"
             raise
 
         if is_stock_restore and clear_fw2_on_stock:
             current_stage = "stage3b_fw2_clear"
+            report["final_known_state"] = "fw1_stock_written_fw2_clear_in_progress_uncertain"
+            _checkpoint()
             for s_addr in range(VL103_FW2_START, VL103_FW2_END, SPI_SECTOR_SIZE):
                 spi.erase_4k_guarded(s_addr)
-            report["stage3b_fw2_erased"] = (
-                spi.read_range(VL103_FW2_START, VL103_IMAGE_SIZE) == b"\xff" * VL103_IMAGE_SIZE
-            )
+            fw2_erased = spi.read_range(VL103_FW2_START, VL103_IMAGE_SIZE) == b"\xff" * VL103_IMAGE_SIZE
+            report["stage3b_fw2_erased"] = fw2_erased
+            if not fw2_erased:
+                raise RuntimeError("Stage 3b FW2 clear verification failed: FW2 is not 100% 0xFF")
+            report["last_completed_stage"] = "stage3b_fw2_clear"
+            report["last_verified_region"] = "fw2_28000_2ffff_erased"
+            report["final_known_state"] = "fw1_stock_and_fw2_cleared_pending_final_audit"
+            _checkpoint()
 
         current_stage = "stage4_full_512k_audit"
         t4 = time.perf_counter()
@@ -605,10 +761,15 @@ def flash_vl103_guarded(
             "ALL_CHECKS_PASSED": all_ok,
         }
         if not all_ok:
+            report["final_audit_status"] = "failed"
+            report["final_known_state"] = "post_write_audit_failed_do_not_unplug"
             raise RuntimeError(
-                f"STAGE 4 AUDIT FAILED — DO NOT UNPLUG HUB: {json.dumps(report['stage4_full_512k_audit'])}"
+                f"STAGE 4 AUDIT FAILED - DO NOT UNPLUG HUB: {json.dumps(report['stage4_full_512k_audit'])}"
             )
 
+        report["last_completed_stage"] = "stage4_full_512k_audit"
+        report["last_verified_region"] = "full_512k_post_flash"
+        report["final_audit_status"] = "passed"
         report["status"] = "succeeded"
         report["final_known_state"] = (
             "fw1_stock_restored_fw2_erased"
@@ -621,10 +782,19 @@ def flash_vl103_guarded(
             report["failed_stage"] = current_stage
         if report["original_error"] is None:
             report["original_error"] = str(exc)
+        if current_stage == "stage4_full_512k_audit":
+            report["final_audit_status"] = "failed"
+            report["final_known_state"] = "post_write_audit_failed_do_not_unplug"
         if report["status"] == "in_progress":
             report["status"] = (
-                "failed_preflight" if current_stage in ("validation", "stage1_preflight") else "failed"
+                "failed_preflight"
+                if (not destructive_write_started and current_stage in ("validation", "stage1_preflight"))
+                else "failed"
             )
         raise
     finally:
-        _persist_report_safely(log_path, report)
+        finished = _utc_now_iso()
+        report["finished_at_utc"] = finished
+        report["updated_at_utc"] = finished
+        if log_path_verified_safe:
+            _persist_report_safely(log_path, report)

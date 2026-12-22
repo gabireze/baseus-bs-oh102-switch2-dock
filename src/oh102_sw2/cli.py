@@ -13,8 +13,14 @@ from .patcher import build_v7_sf_hpd2, validate_stock_image
 from .spi_analyzer import extract_vl103_slice, inspect_image
 from .usb_spi import (
     GuardedWinUsbSpi,
+    SafetyViolationError,
+    _persist_report_atomic,
+    _persist_report_safely,
+    _utc_now_iso,
+    assert_log_path_safe,
     discover_billboard_device,
     flash_vl103_guarded,
+    new_flash_report,
     read_and_verify_double_dump,
 )
 
@@ -64,27 +70,91 @@ def _cmd_dump(args: argparse.Namespace) -> int:
 
 
 def _cmd_flash(args: argparse.Namespace) -> int:
-    backup = Path(args.backup).read_bytes()
-    target = Path(args.image).read_bytes()
-    dev = discover_billboard_device()
-    with GuardedWinUsbSpi(dev.device_path) as spi:
+    backup_path = Path(args.backup)
+    image_path = Path(args.image)
+    log_path = Path(args.log) if args.log else None
+    protected = (backup_path, image_path)
+
+    assert_log_path_safe(log_path, protected)
+    init_report = new_flash_report(is_stock_restore=False)
+    if log_path is not None:
+        try:
+            _persist_report_atomic(log_path, init_report)
+        except Exception as exc:
+            raise SafetyViolationError(
+                f"Aborting before flash: requested --log destination '{log_path}' is unavailable: {exc}"
+            ) from exc
+
+    init_stage = "cli_init_read_files"
+    try:
+        backup = backup_path.read_bytes()
+        target = image_path.read_bytes()
+        init_stage = "cli_init_winusb_open"
+        dev = discover_billboard_device()
+        spi_ctx = GuardedWinUsbSpi(dev.device_path)
+        spi = spi_ctx.__enter__()
+    except Exception as exc:
+        init_report["status"] = "failed_before_flash"
+        init_report["failed_stage"] = init_stage
+        init_report["original_error"] = str(exc)
+        finished = _utc_now_iso()
+        init_report["finished_at_utc"] = finished
+        init_report["updated_at_utc"] = finished
+        _persist_report_safely(log_path, init_report)
+        raise
+
+    try:
         report = flash_vl103_guarded(
             spi,
             backup,
             target,
             acknowledge_brick_risk=args.i_understand_brick_risk,
             is_stock_restore=False,
-            log_path=Path(args.log) if args.log else None,
+            log_path=log_path,
+            protected_paths=protected,
+            operation_id=init_report["operation_id"],
         )
+    finally:
+        spi_ctx.__exit__(None, None, None)
+
     print(json.dumps(report, indent=2))
     return 0
 
 
 def _cmd_restore(args: argparse.Namespace) -> int:
-    backup = Path(args.backup).read_bytes()
-    stock_32k = backup[VL103_FW1_START:VL103_FW1_END]
-    dev = discover_billboard_device()
-    with GuardedWinUsbSpi(dev.device_path) as spi:
+    backup_path = Path(args.backup)
+    log_path = Path(args.log) if args.log else None
+    protected = (backup_path,)
+
+    assert_log_path_safe(log_path, protected)
+    init_report = new_flash_report(is_stock_restore=True)
+    if log_path is not None:
+        try:
+            _persist_report_atomic(log_path, init_report)
+        except Exception as exc:
+            raise SafetyViolationError(
+                f"Aborting before restore: requested --log destination '{log_path}' is unavailable: {exc}"
+            ) from exc
+
+    init_stage = "cli_init_read_files"
+    try:
+        backup = backup_path.read_bytes()
+        stock_32k = backup[VL103_FW1_START:VL103_FW1_END]
+        init_stage = "cli_init_winusb_open"
+        dev = discover_billboard_device()
+        spi_ctx = GuardedWinUsbSpi(dev.device_path)
+        spi = spi_ctx.__enter__()
+    except Exception as exc:
+        init_report["status"] = "failed_before_flash"
+        init_report["failed_stage"] = init_stage
+        init_report["original_error"] = str(exc)
+        finished = _utc_now_iso()
+        init_report["finished_at_utc"] = finished
+        init_report["updated_at_utc"] = finished
+        _persist_report_safely(log_path, init_report)
+        raise
+
+    try:
         report = flash_vl103_guarded(
             spi,
             backup,
@@ -92,8 +162,13 @@ def _cmd_restore(args: argparse.Namespace) -> int:
             acknowledge_brick_risk=args.i_understand_brick_risk,
             is_stock_restore=True,
             clear_fw2_on_stock=args.clear_fw2,
-            log_path=Path(args.log) if args.log else None,
+            log_path=log_path,
+            protected_paths=protected,
+            operation_id=init_report["operation_id"],
         )
+    finally:
+        spi_ctx.__exit__(None, None, None)
+
     print(json.dumps(report, indent=2))
     return 0
 
