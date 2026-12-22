@@ -12,6 +12,10 @@
 
 [Validated Results](#validated-switch-2-2360-results) · [Supported Hardware](#supported-hardware-exact-revision-required) · [Quickstart](#quickstart-windows--offline-any-os) · [Known Limits](#known-limitations--pending-tests) · [Other VL103 Hubs](docs/05-porting-to-other-vl103-hubs.md) · [Documentation](#documentation)
 
+[![Sponsored by GitAds](https://gitads.dev/v1/ad-serve?source=gabireze%2Fbaseus-bs-oh102-switch2-dock%40github&report=1)](https://gitads.dev/v1/ad-track?source=gabireze%2Fbaseus-bs-oh102-switch2-dock%40github)
+
+[![Report](https://gitads.dev/report-ad-flag.svg)](https://gitads.dev/report-ad?source=gabireze%2Fbaseus-bs-oh102-switch2-dock%40github "Report this sponsored post")
+
 </div>
 
 ---
