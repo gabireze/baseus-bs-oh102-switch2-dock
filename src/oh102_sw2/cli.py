@@ -14,6 +14,7 @@ from .spi_analyzer import extract_vl103_slice, inspect_image
 from .usb_spi import (
     GuardedWinUsbSpi,
     SafetyViolationError,
+    _format_exception,
     _persist_report_atomic,
     _persist_report_safely,
     _utc_now_iso,
@@ -77,7 +78,12 @@ def _cmd_flash(args: argparse.Namespace) -> int:
 
     assert_log_path_safe(log_path, protected)
     init_report = new_flash_report(is_stock_restore=False)
+    init_report["active_stage"] = "cli_init_read_files"
     if log_path is not None:
+        now = _utc_now_iso()
+        init_report["checkpoint_sequence"] = 1
+        init_report["last_checkpoint_at_utc"] = now
+        init_report["updated_at_utc"] = now
         try:
             _persist_report_atomic(log_path, init_report)
         except Exception as exc:
@@ -90,17 +96,28 @@ def _cmd_flash(args: argparse.Namespace) -> int:
         backup = backup_path.read_bytes()
         target = image_path.read_bytes()
         init_stage = "cli_init_winusb_open"
+        init_report["active_stage"] = init_stage
         dev = discover_billboard_device()
         spi_ctx = GuardedWinUsbSpi(dev.device_path)
         spi = spi_ctx.__enter__()
-    except Exception as exc:
-        init_report["status"] = "failed_before_flash"
+    except KeyboardInterrupt as kbd_exc:
+        init_report["status"] = "interrupted"
+        init_report["interruption_type"] = "KeyboardInterrupt"
         init_report["failed_stage"] = init_stage
-        init_report["original_error"] = str(exc)
+        init_report["original_error"] = _format_exception(kbd_exc)
         finished = _utc_now_iso()
         init_report["finished_at_utc"] = finished
         init_report["updated_at_utc"] = finished
-        _persist_report_safely(log_path, init_report)
+        _persist_report_safely(log_path, init_report, stage=init_stage)
+        raise
+    except Exception as exc:
+        init_report["status"] = "failed_before_flash"
+        init_report["failed_stage"] = init_stage
+        init_report["original_error"] = _format_exception(exc)
+        finished = _utc_now_iso()
+        init_report["finished_at_utc"] = finished
+        init_report["updated_at_utc"] = finished
+        _persist_report_safely(log_path, init_report, stage=init_stage)
         raise
 
     try:
@@ -128,7 +145,12 @@ def _cmd_restore(args: argparse.Namespace) -> int:
 
     assert_log_path_safe(log_path, protected)
     init_report = new_flash_report(is_stock_restore=True)
+    init_report["active_stage"] = "cli_init_read_files"
     if log_path is not None:
+        now = _utc_now_iso()
+        init_report["checkpoint_sequence"] = 1
+        init_report["last_checkpoint_at_utc"] = now
+        init_report["updated_at_utc"] = now
         try:
             _persist_report_atomic(log_path, init_report)
         except Exception as exc:
@@ -141,17 +163,28 @@ def _cmd_restore(args: argparse.Namespace) -> int:
         backup = backup_path.read_bytes()
         stock_32k = backup[VL103_FW1_START:VL103_FW1_END]
         init_stage = "cli_init_winusb_open"
+        init_report["active_stage"] = init_stage
         dev = discover_billboard_device()
         spi_ctx = GuardedWinUsbSpi(dev.device_path)
         spi = spi_ctx.__enter__()
-    except Exception as exc:
-        init_report["status"] = "failed_before_flash"
+    except KeyboardInterrupt as kbd_exc:
+        init_report["status"] = "interrupted"
+        init_report["interruption_type"] = "KeyboardInterrupt"
         init_report["failed_stage"] = init_stage
-        init_report["original_error"] = str(exc)
+        init_report["original_error"] = _format_exception(kbd_exc)
         finished = _utc_now_iso()
         init_report["finished_at_utc"] = finished
         init_report["updated_at_utc"] = finished
-        _persist_report_safely(log_path, init_report)
+        _persist_report_safely(log_path, init_report, stage=init_stage)
+        raise
+    except Exception as exc:
+        init_report["status"] = "failed_before_flash"
+        init_report["failed_stage"] = init_stage
+        init_report["original_error"] = _format_exception(exc)
+        finished = _utc_now_iso()
+        init_report["finished_at_utc"] = finished
+        init_report["updated_at_utc"] = finished
+        _persist_report_safely(log_path, init_report, stage=init_stage)
         raise
 
     try:
@@ -234,6 +267,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
+    except KeyboardInterrupt:
+        print("ERROR: Operation interrupted by user (KeyboardInterrupt).", file=sys.stderr)
+        return 130
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

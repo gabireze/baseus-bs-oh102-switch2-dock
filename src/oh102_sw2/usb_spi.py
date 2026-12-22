@@ -22,7 +22,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Optional, Protocol, Sequence, Tuple
+from typing import Dict, List, Optional, Protocol, Sequence, Tuple
 
 from . import __version__
 
@@ -419,6 +419,12 @@ def assert_log_path_safe(
                 )
 
 
+def _format_exception(exc: BaseException) -> str:
+    """Return a non-empty exception summary including the exception class name."""
+    msg = str(exc).strip()
+    return f"{type(exc).__name__}: {msg}" if msg else type(exc).__name__
+
+
 def _persist_report_atomic(log_path: Path, report: Dict) -> None:
     """Atomically write JSON report via same-directory temp file, flush, fsync, and os.replace."""
     if log_path.exists() and log_path.is_dir():
@@ -446,7 +452,7 @@ def _persist_report_atomic(log_path: Path, report: Dict) -> None:
                     os.close(dir_fd)
             except OSError:
                 pass
-    except Exception:
+    except (Exception, KeyboardInterrupt):
         try:
             tmp_path.unlink(missing_ok=True)
         except OSError:
@@ -454,14 +460,37 @@ def _persist_report_atomic(log_path: Path, report: Dict) -> None:
         raise
 
 
-def _persist_report_safely(log_path: Optional[Path], report: Dict) -> None:
-    """Atomically persist JSON report without ever masking an in-flight exception."""
+def _persist_report_safely(
+    log_path: Optional[Path],
+    report: Dict,
+    *,
+    stage: Optional[str] = None,
+) -> bool:
+    """Atomically persist JSON report without ever masking an in-flight exception or interrupt."""
     if log_path is None:
-        return
+        return True
+    prev_seq = report.get("checkpoint_sequence", 0)
+    prev_ts = report.get("last_checkpoint_at_utc")
+    now = _utc_now_iso()
+    report["checkpoint_sequence"] = prev_seq + 1
+    report["last_checkpoint_at_utc"] = now
+    report["updated_at_utc"] = now
     try:
         _persist_report_atomic(log_path, report)
-    except Exception as log_exc:
+        return True
+    except (Exception, KeyboardInterrupt) as log_exc:
+        report["checkpoint_sequence"] = prev_seq
+        report["last_checkpoint_at_utc"] = prev_ts
+        errs = report.setdefault("logging_errors", [])
+        errs.append(
+            {
+                "stage": stage or report.get("active_stage") or "finalize",
+                "timestamp_utc": now,
+                "error": _format_exception(log_exc),
+            }
+        )
         print(f"WARNING: Failed to persist flash audit log to {log_path}: {log_exc}", file=sys.stderr)
+        return False
 
 
 def new_flash_report(
@@ -479,15 +508,21 @@ def new_flash_report(
         "updated_at_utc": now,
         "finished_at_utc": None,
         "status": "in_progress",
+        "active_stage": "validation",
         "last_completed_stage": None,
         "last_verified_region": None,
         "final_audit_status": "pending",
+        "destructive_write_started": False,
+        "checkpoint_sequence": 0,
+        "last_checkpoint_at_utc": None,
+        "interruption_type": None,
         "failed_stage": None,
         "original_error": None,
         "rollback_attempted": False,
         "rollback_succeeded": None,
         "rollback_report": None,
         "secondary_rollback_error": None,
+        "logging_errors": [],
         "final_known_state": "unmodified_before_write",
         "is_stock_restore": is_stock_restore,
         "matched_profile": None,
@@ -543,7 +578,7 @@ def flash_vl103_guarded(
     protected_paths: Optional[Sequence[Optional[Path]]] = None,
     operation_id: Optional[str] = None,
 ) -> Dict:
-    """Execute the 4-stage guarded dual-bank VL103 flash workflow with atomic checkpoint telemetry."""
+    """Execute the 4-stage guarded dual-bank VL103 flash workflow with transactional checkpoints."""
     report = new_flash_report(
         is_stock_restore=is_stock_restore,
         target_32k=target_32k,
@@ -553,25 +588,56 @@ def flash_vl103_guarded(
     log_path_verified_safe = False
     destructive_write_started = False
 
-    def _checkpoint(*, required_before_write: bool = False) -> None:
-        report["updated_at_utc"] = _utc_now_iso()
+    def _set_stage(stage: str) -> None:
+        nonlocal current_stage
+        current_stage = stage
+        report["active_stage"] = stage
+
+    def _checkpoint(
+        *,
+        mandatory: bool = False,
+        revert_state_on_abort: Optional[str] = None,
+    ) -> None:
+        now = _utc_now_iso()
+        report["updated_at_utc"] = now
         if log_path is None or not log_path_verified_safe:
             return
-        if required_before_write and not destructive_write_started:
+        if mandatory:
+            prev_seq = report["checkpoint_sequence"]
+            prev_ts = report["last_checkpoint_at_utc"]
+            report["checkpoint_sequence"] = prev_seq + 1
+            report["last_checkpoint_at_utc"] = now
             try:
                 _persist_report_atomic(log_path, report)
             except Exception as log_exc:
-                report["final_known_state"] = "unmodified_before_write"
+                report["checkpoint_sequence"] = prev_seq
+                report["last_checkpoint_at_utc"] = prev_ts
+                if revert_state_on_abort is not None:
+                    report["final_known_state"] = revert_state_on_abort
+                report["logging_errors"].append(
+                    {
+                        "stage": current_stage,
+                        "timestamp_utc": now,
+                        "error": _format_exception(log_exc),
+                    }
+                )
                 raise SafetyViolationError(
-                    f"Aborting before SPI write: requested --log destination '{log_path}' is unavailable: {log_exc}"
+                    f"Aborting before {current_stage}: mandatory --log checkpoint at '{log_path}' is unavailable "
+                    f"(state preserved: {report['final_known_state']}): {log_exc}"
                 ) from log_exc
+            except KeyboardInterrupt:
+                report["checkpoint_sequence"] = prev_seq
+                report["last_checkpoint_at_utc"] = prev_ts
+                if revert_state_on_abort is not None:
+                    report["final_known_state"] = revert_state_on_abort
+                raise
         else:
-            _persist_report_safely(log_path, report)
+            _persist_report_safely(log_path, report, stage=current_stage)
 
     try:
         assert_log_path_safe(log_path, protected_paths)
         log_path_verified_safe = True
-        _checkpoint(required_before_write=True)
+        _checkpoint(mandatory=True, revert_state_on_abort="unmodified_before_write")
 
         if not acknowledge_brick_risk:
             raise SafetyViolationError(
@@ -603,9 +669,9 @@ def flash_vl103_guarded(
             is_stock_restore=is_stock_restore,
         )
         report["last_completed_stage"] = "validation"
-        _checkpoint(required_before_write=True)
+        _checkpoint(mandatory=True, revert_state_on_abort="unmodified_before_write")
 
-        current_stage = "stage1_preflight"
+        _set_stage("stage1_preflight")
         t1 = time.perf_counter()
         jedec = spi.read_jedec()
         sr1 = spi.read_sr1()
@@ -639,9 +705,9 @@ def flash_vl103_guarded(
         }
         report["last_completed_stage"] = "stage1_preflight"
         report["last_verified_region"] = "preflight_full_512k"
-        _checkpoint(required_before_write=True)
+        _checkpoint(mandatory=True, revert_state_on_abort="unmodified_before_write")
 
-        current_stage = "stage2_fw2_stock_mirror"
+        _set_stage("stage2_fw2_stock_mirror")
         if not is_stock_restore:
             if live_before[VL103_FW2_START:VL103_FW2_END] == stock_vl103:
                 report["stage2_fw2_stock_mirror"] = {
@@ -650,24 +716,29 @@ def flash_vl103_guarded(
                 }
             else:
                 report["final_known_state"] = "fw2_write_in_progress_uncertain_fw1_unmodified"
-                _checkpoint(required_before_write=True)
+                _checkpoint(mandatory=True, revert_state_on_abort="unmodified_before_write")
                 destructive_write_started = True
+                report["destructive_write_started"] = True
                 report["stage2_fw2_stock_mirror"] = write_vl103_bank_verified(
                     spi, VL103_FW2_START, stock_vl103, "FW2_stock_fallback"
                 )
             report["last_completed_stage"] = "stage2_fw2_stock_mirror"
             report["last_verified_region"] = "fw2_28000_2ffff_stock"
-            report["final_known_state"] = "fw2_stock_verified_before_fw1_write"
-            _checkpoint()
+            report["final_known_state"] = "fw2_stock_verified_fw1_unchanged"
+            _checkpoint(mandatory=False)
 
-        current_stage = "stage3_fw1_flash"
+        _set_stage("stage3_fw1_flash")
+        pre_fw1_verified_state = (
+            "unmodified_before_write" if is_stock_restore else "fw2_stock_verified_fw1_unchanged"
+        )
         report["final_known_state"] = (
             "fw1_restore_in_progress_uncertain"
             if is_stock_restore
             else "fw1_write_in_progress_uncertain_fw2_stock_present"
         )
-        _checkpoint(required_before_write=not destructive_write_started)
+        _checkpoint(mandatory=True, revert_state_on_abort=pre_fw1_verified_state)
         destructive_write_started = True
+        report["destructive_write_started"] = True
         try:
             report["stage3_fw1_flash"] = write_vl103_bank_verified(
                 spi,
@@ -679,15 +750,21 @@ def flash_vl103_guarded(
             report["last_verified_region"] = (
                 "fw1_20000_27fff_stock" if is_stock_restore else "fw1_20000_27fff_target"
             )
-            report["final_known_state"] = "fw1_written_pending_final_audit"
-            _checkpoint()
+            report["final_known_state"] = (
+                "fw1_stock_verified_fw2_preserved"
+                if is_stock_restore
+                else "fw1_written_pending_final_audit"
+            )
+            _checkpoint(mandatory=False)
         except Exception as exc:
             report["failed_stage"] = current_stage
-            report["original_error"] = str(exc)
+            report["original_error"] = _format_exception(exc)
             if not is_stock_restore:
+                _set_stage("stage3_fw1_rollback")
                 report["rollback_attempted"] = True
                 report["final_known_state"] = "fw1_rollback_in_progress_uncertain_fw2_stock_present"
-                _checkpoint()
+                # Emergency rollback MUST proceed even if log storage fails.
+                _checkpoint(mandatory=False)
                 try:
                     rb_rep = write_vl103_bank_verified(
                         spi, VL103_FW1_START, stock_vl103, "FW1_auto_rollback_stock"
@@ -699,18 +776,25 @@ def flash_vl103_guarded(
                     report["final_known_state"] = "fw1_rolled_back_to_stock_and_fw2_stock"
                 except Exception as rb_exc:
                     report["rollback_succeeded"] = False
-                    report["secondary_rollback_error"] = str(rb_exc)
+                    report["secondary_rollback_error"] = _format_exception(rb_exc)
                     report["status"] = "failed_rollback_failed"
                     report["final_known_state"] = "fw1_uncertain_rollback_failed_fw2_stock_present"
+                except KeyboardInterrupt as rb_kbd:
+                    report["rollback_succeeded"] = False
+                    report["secondary_rollback_error"] = _format_exception(rb_kbd)
+                    report["interruption_type"] = "KeyboardInterrupt"
+                    report["status"] = "interrupted"
+                    report["final_known_state"] = "fw1_uncertain_rollback_interrupted_fw2_stock_present"
+                    raise
             else:
                 report["status"] = "failed"
                 report["final_known_state"] = "fw1_restore_interrupted_uncertain"
             raise
 
         if is_stock_restore and clear_fw2_on_stock:
-            current_stage = "stage3b_fw2_clear"
+            _set_stage("stage3b_fw2_clear")
             report["final_known_state"] = "fw1_stock_written_fw2_clear_in_progress_uncertain"
-            _checkpoint()
+            _checkpoint(mandatory=True, revert_state_on_abort="fw1_stock_verified_fw2_preserved")
             for s_addr in range(VL103_FW2_START, VL103_FW2_END, SPI_SECTOR_SIZE):
                 spi.erase_4k_guarded(s_addr)
             fw2_erased = spi.read_range(VL103_FW2_START, VL103_IMAGE_SIZE) == b"\xff" * VL103_IMAGE_SIZE
@@ -720,9 +804,9 @@ def flash_vl103_guarded(
             report["last_completed_stage"] = "stage3b_fw2_clear"
             report["last_verified_region"] = "fw2_28000_2ffff_erased"
             report["final_known_state"] = "fw1_stock_and_fw2_cleared_pending_final_audit"
-            _checkpoint()
+            _checkpoint(mandatory=False)
 
-        current_stage = "stage4_full_512k_audit"
+        _set_stage("stage4_full_512k_audit")
         t4 = time.perf_counter()
         live_after = spi.read_range(0, SPI_FLASH_SIZE)
         sr1_after = spi.read_sr1()
@@ -771,17 +855,26 @@ def flash_vl103_guarded(
         report["last_verified_region"] = "full_512k_post_flash"
         report["final_audit_status"] = "passed"
         report["status"] = "succeeded"
+        report["active_stage"] = None
         report["final_known_state"] = (
             "fw1_stock_restored_fw2_erased"
             if (is_stock_restore and clear_fw2_on_stock)
             else ("fw1_stock_restored" if is_stock_restore else "fw1_verified_target_and_fw2_stock")
         )
         return report
+    except KeyboardInterrupt as kbd_exc:
+        if report["failed_stage"] is None:
+            report["failed_stage"] = current_stage
+        if report["original_error"] is None:
+            report["original_error"] = _format_exception(kbd_exc)
+        report["interruption_type"] = "KeyboardInterrupt"
+        report["status"] = "interrupted"
+        raise
     except Exception as exc:
         if report["failed_stage"] is None:
             report["failed_stage"] = current_stage
         if report["original_error"] is None:
-            report["original_error"] = str(exc)
+            report["original_error"] = _format_exception(exc)
         if current_stage == "stage4_full_512k_audit":
             report["final_audit_status"] = "failed"
             report["final_known_state"] = "post_write_audit_failed_do_not_unplug"
@@ -797,4 +890,4 @@ def flash_vl103_guarded(
         report["finished_at_utc"] = finished
         report["updated_at_utc"] = finished
         if log_path_verified_safe:
-            _persist_report_safely(log_path, report)
+            _persist_report_safely(log_path, report, stage=current_stage)

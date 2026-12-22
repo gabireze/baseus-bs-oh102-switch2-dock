@@ -91,7 +91,7 @@ print(f"{mode}: isolated verification passed ({{pkg_path}})")
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify built wheel and sdist in isolated venvs")
     parser.add_argument("--dist-dir", type=Path, required=True, help="Directory containing built .whl and .tar.gz")
-    parser.add_argument("--version", default="0.1.2", help="Expected package version")
+    parser.add_argument("--version", default="0.1.3", help="Expected package version")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent
