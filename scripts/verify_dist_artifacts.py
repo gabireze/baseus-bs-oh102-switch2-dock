@@ -45,7 +45,18 @@ def _verify_artifact(mode: str, artifact: Path, repo_root: Path, expected_versio
         vpy = _venv_bin(venv_dir, "python")
         vcli = _venv_bin(venv_dir, "sw2-oh102")
 
-        subprocess.run([str(vpy), "-m", "pip", "install", "--quiet", str(artifact)], check=True)
+        install = [str(vpy), "-m", "pip", "install", "--quiet"]
+        if mode == "sdist":
+            subprocess.run(
+                install + ["--require-hashes", "--only-binary=:all:", "-r",
+                           str(repo_root / "requirements-ci.txt")],
+                check=True,
+            )
+        subprocess.run(
+            install + ["--no-index", "--no-deps", "--no-build-isolation", str(artifact)],
+            check=True,
+        )
+        subprocess.run([str(vpy), "-m", "pip", "check"], check=True)
 
         ver_out = subprocess.run(
             [str(vcli), "--version"],
