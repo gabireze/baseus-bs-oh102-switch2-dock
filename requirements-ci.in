@@ -1,0 +1,4 @@
+build==1.6.1
+pytest>=8.0
+setuptools>=68
+wheel
