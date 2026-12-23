@@ -1,13 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "baseus-bs-oh102-switch2-dock"
-version = "0.1.5"
+version = "0.1.6"
 description = "Hardware-validated Nintendo Switch 2 (23.6.0) 4K@60Hz HDR10 dock patcher, 8051 research, and guarded dual-bank WinUSB SPI toolkit for the Baseus BS-OH102 (StarJoy 8-in-1) USB-C Hub."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [
     { name = "Gabriel de Rezende Gonçalves" }
@@ -31,7 +32,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: End Users/Desktop",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",

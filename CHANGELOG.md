@@ -4,6 +4,12 @@ All notable changes to `baseus-bs-oh102-switch2-dock` (`sw2-oh102`) are document
 
 ## Unreleased
 
+## [0.1.6] - 2026-12-23
+
+- Report branch coverage, require the offline fuzz job and document release trust boundaries.
+- Include a CycloneDX file inventory in checksums and signed provenance. Firmware inputs and output profiles are unchanged.
+- Security fixes for disclosed vulnerabilities in this release: none.
+
 - Add [offline fuzzing](fuzz/README.md) with Hypothesis and Atheris for synthetic inputs.
 
 - Lock Python CI tools with hashes, add code ownership and verify signed SLSA provenance before publishing immutable releases.
