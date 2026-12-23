@@ -1,0 +1,53 @@
+name: Offline fuzzing
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 5 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Synthetic properties and arithmetic fuzzing
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install locked fuzz tools
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-fuzz.txt
+          python -m pip check
+      - name: Check offline properties with Hypothesis
+        env:
+          PYTHONPATH: src
+        run: |
+          ulimit -v 2097152
+          timeout 120s python fuzz/properties.py
+      - name: Compare generated 8051 arithmetic with Python using Atheris
+        env:
+          PYTHONPATH: src
+          RUNS: ${{ github.event_name == 'schedule' && '100000' || '5000' }}
+        run: |
+          mkdir corpus
+          python -c 'from pathlib import Path; Path("corpus/arithmetic").write_bytes(bytes(range(17)))'
+          timeout 300s python fuzz/fuzz_arithmetic.py corpus -runs="$RUNS" -max_len=17 \
+            -timeout=10 -rss_limit_mb=1024 -artifact_prefix="$RUNNER_TEMP/arith-"
+      - name: Retain synthetic reproducer on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arithmetic-reproducer
+          path: ${{ runner.temp }}/arith-*
+          if-no-files-found: ignore
+          retention-days: 7

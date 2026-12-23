@@ -4,6 +4,8 @@ All notable changes to `baseus-bs-oh102-switch2-dock` (`sw2-oh102`) are document
 
 ## Unreleased
 
+- Add [offline fuzzing](fuzz/README.md) with Hypothesis and Atheris for synthetic inputs.
+
 - Lock Python CI tools with hashes, add code ownership and verify signed SLSA provenance before publishing immutable releases.
 
 - Pin GitHub Actions and the CI build frontend, separate publication permissions from builds, and add dependency review and weekly OpenSSF Scorecard checks.
