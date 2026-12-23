@@ -1,0 +1,30 @@
+name: OpenSSF Scorecard
+
+on:
+  schedule:
+    - cron: "23 6 * * 2"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/scorecard.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scorecard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.json
+          results_format: json
+          publish_results: false
+      - name: Summarize checks
+        run: |
+          jq -r '"## OpenSSF Scorecard", (.checks[] | "- \(.name) = \(.score)")' results.json >> "$GITHUB_STEP_SUMMARY"
