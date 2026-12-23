@@ -4,6 +4,9 @@ All notable changes to `baseus-bs-oh102-switch2-dock` (`sw2-oh102`) are document
 
 ## Unreleased
 
+- Pin GitHub Actions and the CI build frontend, separate publication permissions from builds, and add dependency review and weekly OpenSSF Scorecard checks.
+- Document private vulnerability reporting.
+
 - Document seven host-reported power menus and separate available power, system input and battery charge rate.
 - Clarify Samsung HDR and HDMI audio results, resume intervals and network benchmark limits. Correct the display summary annotation while preserving measurements.
 - Add eight offline tests against published evidence. Firmware, build inputs and runtime code are unchanged.

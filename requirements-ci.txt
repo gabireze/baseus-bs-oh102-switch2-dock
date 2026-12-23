@@ -1,0 +1,2 @@
+# Build frontend for CI and release jobs only.
+build==1.6.1
