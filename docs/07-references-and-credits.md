@@ -1,6 +1,6 @@
 # 07 — Master References, Datasheets, Community Repos & Credits
 
-> **Authorship Note:** All Baseus BS-OH102 hardware/SPI characterization (`Puya P25Q40H`, `VL822 06D4`, `VL103 138.81.2.38`), discovery of the `300 ms` HPD-enable gate (`XDATA[0x0070].7` at `0x1451–0x1457` / `0x19A7` / `0x3453`), `dp_status_hook` (`0x0F46`), `sw2_wake_hpd_pump` (`0x7630`), native Baseus HPD bit mapping (`0x1B`, `0x21`, `0x25`, `0x3A`), DPCD & 4K@60Hz HDR10 validation of the stock Realtek `"Dp1.4"` (FW `2.0`) bridge, the guarded dual-bank WinUSB SPI flasher, the zero-dependency 8051 assembler/simulator, and the 7-iteration physical Switch 2 (`23.6.0`) campaign are original work by **Gabriel de Rezende Gonçalves**.
+> **Authorship Note:** All Baseus BS-OH102 hardware/SPI characterization (`Puya P25Q40H`, `VL822 06D4`, `VL103 138.81.2.38`), discovery of the `300 ms` HPD-enable gate (`XDATA[0x0070].7` at `0x1451–0x1457` / `0x19A7` / `0x3453`), `dp_status_hook` (`0x0F46`), `sw2_wake_hpd_pump` (`0x7630`), native Baseus HPD bit mapping (`0x1B`, `0x21`, `0x25`, `0x3A`), DPCD & 4K@60Hz HDR10 validation of the stock Realtek `"Dp1.4"` (FW `2.0`) bridge, the guarded dual-bank WinUSB SPI flasher, the zero-dependency 8051 assembler/simulator, and the 7-iteration physical Switch 2 (`23.6.0`) campaign were led by **Gabriel de Rezende Gonçalves** with [AI assistance](AI-ASSISTED-RESEARCH.md).
 
 ---
 

@@ -33,6 +33,12 @@
 
 ---
 
+## Help verify the results
+
+The Dock and Research projects share **one physical BS-OH102**. We welcome independent reports, including failures and different revisions. You can participate without writing to a device. Keep backups, logs and identifiers private.
+
+[Report a finding](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose) · [Compatibility register](COMPATIBILITY.md) · [AI-assisted methodology](docs/AI-ASSISTED-RESEARCH.md) · [Press kit](PRESS.md) · [Illustrated timeline](https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press.html#figures)
+
 ## Why Your Baseus Hub Charges Switch 2 Without HDMI Video (And Why This Hub Is Special)
 
 If you plug an off-the-shelf **Baseus StarJoy 8-in-1 (BS-OH102)** USB-C hub into a **Nintendo Switch 2**, the console charges normally but your TV shows **no HDMI signal**. That happens because the Switch 2 requires a proprietary USB Power Delivery (USB-PD) handshake before enabling DisplayPort Alt Mode TV output.
@@ -251,7 +257,7 @@ Yes, as long as the hub remains electrically intact and enumerates Billboard `21
 
 ## Credits & Companion Projects
 
-All Baseus BS-OH102 hardware characterization, `VL822 06D4` / `VL103 138.81.2.38` reverse engineering (including `0x18FB`, the `300 ms` `XDATA[0x0070].7` gate at `0x1451–0x1457`, `dp_status_hook` at `0x0F46`, native HPD bits `0x1B`/`0x21`/`0x25`, Realtek `"Dp1.4"` HDR10 validation, guarded WinUSB dual-bank flasher, custom 8051 assembler/simulator, and 7-iteration physical campaign) are original work by **Gabriel de Rezende Gonçalves**.
+All Baseus BS-OH102 hardware characterization, `VL822 06D4` / `VL103 138.81.2.38` reverse engineering (including `0x18FB`, the `300 ms` `XDATA[0x0070].7` gate at `0x1451–0x1457`, `dp_status_hook` at `0x0F46`, native HPD bits `0x1B`/`0x21`/`0x25`, Realtek `"Dp1.4"` HDR10 validation, guarded WinUSB dual-bank flasher, custom 8051 assembler/simulator, and 7-iteration physical campaign) were led by **Gabriel de Rezende Gonçalves** with [AI assistance](docs/AI-ASSISTED-RESEARCH.md).
 
 This project builds on and gratefully credits the broader Switch 2 USB-PD open-source ecosystem — especially [`mkopec/switch2-hub-patcher`](https://github.com/mkopec/switch2-hub-patcher), [`theofficialgman/switch2-hub-patcher` PR #2](https://github.com/mkopec/switch2-hub-patcher/pull/2), [`sap6/s2dock`](https://github.com/sap6/s2dock), [`doublegate/switch2-hub-patcher`](https://github.com/doublegate/switch2-hub-patcher), [`8796n/nyan-real-firmware-kit`](https://github.com/8796n/nyan-real-firmware-kit), LTT Labs CY4500 USB-PD captures, and [`fwupd/fwupd#2940`](https://github.com/fwupd/fwupd/issues/2940). See **[docs/07-references-and-credits.md](docs/07-references-and-credits.md)** for full citations.
 

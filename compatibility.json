@@ -1,0 +1,29 @@
+{
+  "scope": "Switch 2 docking with V7-SF-HPD2",
+  "shared_reference": "BS-OH102 / Puya P25Q40H / Realtek Dp1.4 FW 2.0",
+  "evidence": "https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md",
+  "independent_units": 0,
+  "records": [
+    {
+      "model": "BS-OH102",
+      "vl822": "06D4",
+      "vl103": "138.81.2.38",
+      "status": "Author tested",
+      "confirmed_units": 1
+    },
+    {
+      "model": "Other BS-OH102 revisions",
+      "vl822": "Unknown",
+      "vl103": "Unknown",
+      "status": "Awaiting evidence",
+      "confirmed_units": 0
+    },
+    {
+      "model": "Other VL103 hubs",
+      "vl822": "Unknown",
+      "vl103": "Varies",
+      "status": "Research only",
+      "confirmed_units": 0
+    }
+  ]
+}

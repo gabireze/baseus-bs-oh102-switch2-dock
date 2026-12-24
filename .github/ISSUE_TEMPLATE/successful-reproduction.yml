@@ -1,0 +1,36 @@
+name: Report an independent reproduction
+description: Document a successful physical trial on another unit.
+title: '[Report an independent reproduction] '
+body:
+- type: markdown
+  attributes:
+    value: Public report. [Read the evidence rules](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/COMPATIBILITY.md).
+      No device access or flashing required. For vulnerabilities follow [SECURITY.md](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/SECURITY.md).
+- type: input
+  id: context
+  attributes:
+    label: Product model or software component
+    description: Only public model names or component names. Never include unique IDs.
+  validations:
+    required: true
+- type: textarea
+  id: conditions
+  attributes:
+    label: Conditions
+    description: Which firmware, console version, charger and display mode did you use?
+  validations:
+    required: true
+- type: textarea
+  id: result
+  attributes:
+    label: Observations
+    description: Describe connection order, successful attempts out of total trials, wake behavior and any failures.
+  validations:
+    required: true
+- type: checkboxes
+  id: privacy
+  attributes:
+    label: Publication check
+    options:
+    - label: I removed firmware, raw logs, attachments, serial numbers, MAC addresses, local paths and personal details.
+      required: true
