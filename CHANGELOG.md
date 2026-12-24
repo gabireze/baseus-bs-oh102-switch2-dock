@@ -4,6 +4,11 @@ All notable changes to `baseus-bs-oh102-switch2-dock` (`sw2-oh102`) are document
 
 ## Unreleased
 
+- Add an offline `report` command with a restricted JSON schema and exclusive file creation.
+- Retry a failed final audit checkpoint once without repeating device operations. Preserve the original exception during rollback.
+- Reject incomplete double reads and out-of-bounds ranges. Release handles if USB interface validation fails.
+- Require 90% combined, statement and branch coverage across all source files. Extend simulated transport, failure and SDCC/uCsim tests.
+
 ## [0.1.6] - 2026-12-23
 
 - Report branch coverage, require the offline fuzz job and document release trust boundaries.

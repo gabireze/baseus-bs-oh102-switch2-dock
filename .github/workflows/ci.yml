@@ -53,7 +53,7 @@ jobs:
           python -m coverage json -o coverage.json
           python -m coverage report --precision=2 | tee -a "$GITHUB_STEP_SUMMARY"
           python -m coverage report --include='*/crc.py' --fail-under=100
-          python -m coverage report --precision=2 --fail-under=80
+          python -m coverage report --precision=2 --fail-under=90
           python - <<'PY'
           import json
           from pathlib import Path
@@ -63,8 +63,8 @@ jobs:
               covered = totals["covered_lines" if metric == "statements" else "covered_branches"]
               total = totals[f"num_{metric}"]
               print(f"{metric}: {covered / total:.2%}")
-              if covered * 100 < total * 80:
-                  raise SystemExit(f"{metric} coverage below 80%")
+              if covered * 100 < total * 90:
+                  raise SystemExit(f"{metric} coverage below 90%")
           PY
 
       - name: Retain coverage details

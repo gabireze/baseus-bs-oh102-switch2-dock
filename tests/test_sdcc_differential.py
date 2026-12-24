@@ -339,3 +339,34 @@ done:
     assert [sim.xdata[a] for a in range(0x2BE2, 0x2BE4)] == s51["xram"]
     assert s51["iram"] == [0x7F, 0x7D, 0x01, 0x6A, 0x99, 0x0A, 0x1E, 0x55]
     assert s51["xram"] == [0x7F, 0x1E]
+
+
+@pytest.mark.parametrize("instruction,initial,expected,carry", [
+    ("addc a, #0x00", 255, 0, 1),
+    ("subb a, #0x7F", 128, 0, 0),
+    ("subb a, #0x00", 0, 255, 1),
+    ("rrc a", 2, 129, 0),
+    ("rlc a", 128, 1, 1),
+])
+def test_carry_boundaries_against_s51(instruction, initial, expected, carry):
+    _require_or_skip(HAS_SDAS and HAS_S51, "sdas8051/sdld/s51")
+    prog = f"""
+.org 0x7000
+    mov a, #0x{initial:02X}
+    setb c
+    {instruction}
+    mov 0x30, a
+    mov dptr, #0x2BE2
+    movx @dptr, a
+done:
+    nop
+"""
+    mem, labels = assemble(prog)
+    ref, ihx = _sdas_assemble(prog, include_reset_jump=0x7000)
+    assert all(ref[addr] == value for addr, value in mem.items())
+    sim = _run_sim8051(mem, 0x7000, labels["done"])
+    oracle = _run_s51(ihx, labels["done"], (0x30, 0x37), (0x2BE2, 0x2BE3))
+    assert sim.acc == oracle["acc"] == expected
+    assert sim.carry == oracle["cy"] == carry
+    assert sim.iram[0x30] == oracle["iram"][0] == expected
+    assert sim.xdata[0x2BE2] == oracle["xram"][0] == expected
