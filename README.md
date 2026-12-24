@@ -33,6 +33,26 @@
 
 ---
 
+## Share an offline compatibility report
+
+Available from the current source checkout after installation. Release v0.1.6 predates this command. With an existing private image, run locally without a connected hub.
+
+```sh
+sw2-oh102 report backup.bin --output report.json
+```
+
+Omit `--output` for JSON on stdout. The destination must be a new `.json` file. A 32 KiB image produces one `standalone` result. A 512 KiB image produces separate `fw1` and `fw2` results. Review the JSON before sharing. Keep the backup, full `inspect` output, logs and terminal errors private.
+
+| Identity | Interpretation |
+| --- | --- |
+| `stock_138.81.2.38` | Exact reference firmware match |
+| `v7-sf-hpd2` | Known patched bank in this project |
+| `erased` | All bytes are 0xFF, CRC unavailable |
+| `invalid_crc` | Integrity check failed. Stop and check your source |
+| `unrecognized` | Valid CRC but no known match in this project |
+
+`cave_erased` describes the reserved code area. A match identifies firmware bytes only. Hardware compatibility stays `not_assessed` even on a stock match. Never use this report to authorize a write.
+
 ## Help verify the results
 
 The Dock and Research projects share **one physical BS-OH102**. We welcome independent reports, including failures and different revisions. You can participate without writing to a device. Keep backups, logs and identifiers private.

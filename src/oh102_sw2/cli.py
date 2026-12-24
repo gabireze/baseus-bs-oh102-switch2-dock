@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import List, Optional
 
 from . import __version__
-from .constants import VL103_FW1_END, VL103_FW1_START
+from .diagnostics import compatibility_report
+from .constants import SPI_FLASH_SIZE, VL103_FW1_END, VL103_FW1_START
 from .patcher import build_v7_sf_hpd2, validate_stock_image
 from .spi_analyzer import extract_vl103_slice, inspect_image
 from .usb_spi import (
@@ -24,6 +25,24 @@ from .usb_spi import (
     new_flash_report,
     read_and_verify_double_dump,
 )
+
+
+def _cmd_report(args: argparse.Namespace) -> int:
+    image = Path(args.image)
+    if not image.is_file():
+        raise ValueError("Expected a regular offline image file")
+    with image.open("rb") as stream:
+        report = compatibility_report(stream.read(SPI_FLASH_SIZE + 1))
+    payload = json.dumps(report, indent=2) + "\n"
+    if args.output is None:
+        print(payload, end="")
+    else:
+        out = Path(args.output)
+        if out.suffix.lower() != ".json":
+            raise ValueError("Use a new .json file for the sanitized report")
+        with out.open("x", encoding="utf-8") as stream:
+            stream.write(payload)
+    return 0
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
@@ -220,6 +239,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p_report = sub.add_parser("report", help="Summarize firmware matches offline without hashes or paths")
+    p_report.add_argument("image", help="Existing 32 KiB bank or 512 KiB SPI image")
+    p_report.add_argument("--output", help="Create a new JSON file instead of printing to stdout")
+    p_report.set_defaults(func=_cmd_report)
 
     p_ins = sub.add_parser("inspect", help="Inspect a 512 KiB SPI dump or 32 KiB VL103 image (offline)")
     p_ins.add_argument("image", help="Path to 512 KiB SPI dump or 32 KiB VL103 .bin image")

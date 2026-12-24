@@ -200,6 +200,16 @@ def test_checkpoint_fault_matrix_96_scenarios(
 
     point_stage, point_state, point_status = res["seen"][cp_idx - 1]
     final_disk = res["final_disk"]
+    if cp_idx == 8:
+        assert final_disk["status"] != "in_progress"
+        assert final_disk["finished_at_utc"]
+        assert res["remaining_ops"] == 0
+        assert len(res["seen"]) <= 9
+        if fault.startswith("before"):
+            assert final_disk["logging_errors"]
+            if fault == "before_io" or mode.startswith("rollback"):
+                assert final_disk["status"] == point_status
+                assert final_disk["final_known_state"] == point_state
     if point_status == "succeeded" and fault in ("before_kbd", "after_kbd"):
         assert res["caught_type"] == "KeyboardInterrupt"
         assert final_disk["status"] == "interrupted"
@@ -507,3 +517,79 @@ usb_spi.flash_vl103_guarded(
         assert disk["final_known_state"] == "fw1_write_in_progress_uncertain_fw2_stock_present"
     else:
         assert disk["final_known_state"] == "fw1_written_pending_final_audit"
+
+
+@pytest.mark.parametrize("fault", [
+    "backup_size", "target_size", "backup_crc", "target_crc",
+    "jedec", "sr1", "sr2", "vl822", "tail",
+])
+def test_invalid_inputs_or_live_state_never_write(
+    monkeypatch, synthetic_spi_512k, synthetic_vl103_rom, fault
+):
+    backup = synthetic_spi_512k
+    target = _setup_synth(monkeypatch, synthetic_vl103_rom)
+    sim = FakeSpiFlash(backup)
+    if fault == "backup_size":
+        backup = backup[:-1]
+    elif fault == "target_size":
+        target = target[:-1]
+    elif fault == "backup_crc":
+        backup = bytes(len(backup))
+    elif fault == "target_crc":
+        target = bytes(len(target))
+    elif fault == "jedec":
+        sim.jedec = b"bad"
+    elif fault in ("sr1", "sr2"):
+        setattr(sim, fault, 1)
+    else:
+        sim.mem[0 if fault == "vl822" else -1] ^= 1
+    initial = bytes(sim.mem)
+    with pytest.raises(usb_spi.SafetyViolationError):
+        flash_vl103_guarded(sim, backup, target, acknowledge_brick_risk=True)
+    assert sim.ops == [] and initial == sim.mem
+
+
+@pytest.mark.parametrize("phase", ["erase", "program", "full_bank"])
+def test_bank_readback_faults_stop_at_bank_boundary(synthetic_spi_512k, synthetic_vl103_rom, phase):
+    sim = FakeSpiFlash(synthetic_spi_512k)
+    read = sim.read_range
+
+    def corrupt(start, length):
+        data = read(start, length)
+        if (length == VL103_IMAGE_SIZE and phase == "full_bank") or (
+            length == SPI_SECTOR_SIZE and phase != "full_bank"
+            and (data == bytes([255]) * length) == (phase == "erase")
+        ):
+            return bytes([data[0] ^ 1]) + data[1:]
+        return data
+
+    sim.read_range = corrupt
+    with pytest.raises(RuntimeError):
+        usb_spi.write_vl103_bank_verified(sim, VL103_FW1_START, synthetic_vl103_rom, "test")
+    assert all(VL103_FW1_START <= address < VL103_FW1_END for _, address in sim.ops)
+    if phase != "full_bank":
+        assert sim.ops.count(("erase", VL103_FW1_START)) == 3
+
+
+def test_persistent_final_io_error_retains_previous_checkpoint(
+    monkeypatch, tmp_path, synthetic_spi_512k, synthetic_vl103_rom
+):
+    target = _setup_synth(monkeypatch, synthetic_vl103_rom)
+    sim = FakeSpiFlash(synthetic_spi_512k)
+    persist = usb_spi._persist_report_atomic
+    attempts = []
+
+    def fail_final(path, draft):
+        if draft["finished_at_utc"]:
+            attempts.append(len(sim.ops))
+            raise OSError("disk unavailable")
+        persist(path, draft)
+
+    monkeypatch.setattr(usb_spi, "_persist_report_atomic", fail_final)
+    path = tmp_path / "test.json"
+    report = flash_vl103_guarded(sim, synthetic_spi_512k, target,
+                                 acknowledge_brick_risk=True, log_path=path)
+    assert attempts == [len(sim.ops)] * 2
+    assert report["status"] == "succeeded"
+    assert len(report["logging_errors"]) == 2
+    assert json.loads(path.read_bytes())["status"] == "in_progress"

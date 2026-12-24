@@ -188,13 +188,18 @@ class GuardedWinUsbSpi:
             self.h = None
             raise OSError(f"WinUsb_Initialize failed: {c.WinError(c.get_last_error())}")
         self.u = u
-        desc = (c.c_ubyte * 9)()
-        if not self.usb.WinUsb_QueryInterfaceSettings(u, 0, desc):
-            raise OSError(f"WinUsb_QueryInterfaceSettings failed: {c.WinError(c.get_last_error())}")
-        if bytes(desc[:6]) != bytes.fromhex("090400000011"):
-            raise SafetyViolationError(
-                f"Unexpected USB interface descriptor: {bytes(desc).hex()} (expected Billboard class 0x11)"
-            )
+        try:
+            desc = (c.c_ubyte * 9)()
+            if not self.usb.WinUsb_QueryInterfaceSettings(u, 0, desc):
+                raise OSError(f"WinUsb_QueryInterfaceSettings failed: {c.WinError(c.get_last_error())}")
+            if bytes(desc[:6]) != bytes.fromhex("090400000011"):
+                raise SafetyViolationError(
+                    f"Unexpected USB interface descriptor: {bytes(desc).hex()} (expected Billboard class 0x11)"
+                )
+        except BaseException:
+            # __exit__ is not invoked by with when __enter__ fails.
+            self.__exit__(None, None, None)
+            raise
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
@@ -249,6 +254,8 @@ class GuardedWinUsbSpi:
     def read_range(self, start: int, length: int) -> bytes:
         if start % SPI_PAGE_CHUNK != 0 or length % SPI_PAGE_CHUNK != 0:
             raise ValueError("start and length must be 64-byte aligned")
+        if start < 0 or length < 0 or start + length > SPI_FLASH_SIZE:
+            raise ValueError("Read outside SPI flash")
         return b"".join(self.read_64(a) for a in range(start, start + length, SPI_PAGE_CHUNK))
 
     def _wren_and_check(self) -> None:
@@ -298,6 +305,8 @@ def read_and_verify_double_dump(spi: SpiTransport) -> Tuple[bytes, Dict]:
         )
     pass1 = spi.read_range(0, SPI_FLASH_SIZE)
     pass2 = spi.read_range(0, SPI_FLASH_SIZE)
+    if len(pass1) != SPI_FLASH_SIZE or len(pass2) != SPI_FLASH_SIZE:
+        raise SafetyViolationError("Incomplete SPI dump")
     if pass1 != pass2:
         raise SafetyViolationError(
             "Double-read verification FAILED: pass 1 and pass 2 differed. "
@@ -1036,7 +1045,7 @@ def flash_vl103_guarded(
         report["updated_at_utc"] = finished
         if log_path_verified_safe:
             try:
-                _persist_report_safely(
+                saved = _persist_report_safely(
                     log_path,
                     report,
                     stage=current_stage if in_flight_error else "finalize",
@@ -1062,3 +1071,14 @@ def flash_vl103_guarded(
                     reserved_seq_box=reserved_seq_box,
                 )
                 raise
+            else:
+                # A transient I/O error or a secondary interrupt during teardown
+                # may leave the previous checkpoint on disk. Retry only the log.
+                if not saved:
+                    _persist_report_safely(
+                        log_path,
+                        report,
+                        stage="finalize_retry",
+                        suppress_interrupt=in_flight_error,
+                        reserved_seq_box=reserved_seq_box,
+                    )

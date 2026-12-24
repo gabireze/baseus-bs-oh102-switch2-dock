@@ -23,3 +23,9 @@ This model covers the Python toolkit and its V7-SF-HPD2 profiles. It assumes a t
 ## Incident response
 
 Stop further writes on a mismatch. Preserve the original backup and last report separately. Avoid unplugging during an uncertain write. Seek qualified recovery assistance if communication is lost. External recovery depends on the board and flash remaining electrically sound. Report safety regressions [privately](../SECURITY.md). Reassess these controls when changing the CLI, transport, firmware profiles or publication workflow.
+
+## Local diagnostic and log boundaries
+
+`report` reads an existing regular file, up to 512 KiB plus one byte for length checking. It exports only the schema version, hardware assessment status and per-bank identity, CRC validity and erased-cave flag. It excludes paths, identifiers, digests, raw bytes and logs. Keep stderr private. Use a trusted local directory and review the output before sharing. No device operations or upload occur.
+
+The last audit checkpoint allows one additional local persistence attempt after an I/O failure or interrupt. Neither attempt issues SPI operations. The previous atomic checkpoint can remain visible if both attempts fail or the process terminates. Treat an `in_progress` file as incomplete. Never infer an unchanged device or repeat a write based solely on that file.
