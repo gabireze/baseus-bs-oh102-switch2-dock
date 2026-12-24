@@ -227,6 +227,11 @@ Yes, as long as the hub remains electrically intact and enumerates Billboard `21
 
 ## Documentation
 
+[Trust boundaries and recovery limits](docs/THREAT_MODEL.md) |
+[Contributions and coverage](CONTRIBUTING.md) |
+[OpenSSF assessment](docs/OPENSSF.md) |
+[Verify a release](SECURITY.md#verifying-releases-from-v016)
+
 1. [01 — Complete 7-Iteration Physical Validation Campaign (Successes, Failures & Logs)](docs/01-physical-validation-campaign.md)
 2. [02 — Root Causes & `VL103 138.81.2.38` Architecture (`0x18FB`, `300 ms` HPD Gate, `0x0F46`, VDM Stages)](docs/02-root-causes-and-architecture.md)
 3. [03 — Video, 4K@60Hz HDR10 & Multichannel Audio (Linux, Windows & Switch 2)](docs/03-video-hdr10-and-audio.md)

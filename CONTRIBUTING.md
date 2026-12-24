@@ -20,3 +20,30 @@ Community test reports, hardware revision logs, Scenario 4 investigations, and p
 - Measuring Ethernet throughput and USB keyboard recovery after sleep and over an hour in Switch 2 TV mode with each charger.
 - Sharing **USB-PD analyzer captures (e.g., CY4500 / KM003C / FNB58)** of Scenario 4 (plugging Switch 2 while already locked → unlocking).
 - Reporting **different Baseus BS-OH102 PCB/firmware revisions** (`sw2-oh102 inspect` output only).
+
+## Reports and pull requests
+
+Use [GitHub Issues](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues) in English for reproducible bugs, feature requests and design discussions. Include the software version, expected outcome and a minimal synthetic example. Search closed issues first. Send security concerns through [private reporting](SECURITY.md) instead.
+
+Fork the repository, create a topic branch and open a pull request against `main`. Explain the change, limitations and test results. Submit original work under the project MIT license. Every substantial feature must include new automated tests. Add a regression for a bug fix where practical. Keep firmware, device identifiers and raw logs out of the repository. Resolve review conversations and address compiler, test and analysis warnings before merge.
+
+## Reproduce the offline checks
+
+In a fresh CPython 3.12 environment at the repository root, run the following commands. No device is needed.
+
+```sh
+python -m pip install --require-hashes --only-binary=:all: -r requirements-ci.txt -r requirements-coverage.txt
+python -m pip install --no-deps --no-index --no-build-isolation -e .
+python -W error::SyntaxWarning -m compileall -q -f src scripts tests fuzz
+python -m coverage run --source=src --branch -m pytest -v
+python -m coverage report --precision=2 --fail-under=72.9
+python -m coverage report --include='*/crc.py' --fail-under=100
+python -m build --no-isolation
+python scripts/verify_dist_artifacts.py --dist-dir dist
+python scripts/release_sbom.py dist
+python scripts/release_sbom.py dist --check
+```
+
+The required Ubuntu 3.12 job measures combined statement and branch coverage across all of `src`, including the USB transport. Its floor is 72.9% overall and 100% for CRC. Increase floors as stable coverage improves. Review the JSON artifact for uncovered paths. The separate Linux differential suite requires SDCC and uCsim. Install those tools before running `REQUIRE_SDCC=1 pytest tests/test_sdcc_differential.py`. [Fuzzing](fuzz/README.md) has its own lock and required job. No transport or hardware coverage is implied by simulation.
+
+Refresh the coverage lock with `uv pip compile --python-version 3.12 --python-platform x86_64-unknown-linux-gnu --generate-hashes --no-header --only-binary :all: --index-url https://pypi.org/simple --upgrade requirements-coverage.in -o requirements-coverage.txt`. Review all changes. Release builds use the separate CI lock.

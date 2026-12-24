@@ -12,6 +12,8 @@ on:
       - "requirements-ci.txt"
       - "requirements-ci.in"
       - "scripts/verify_dist_artifacts.py"
+      - "scripts/release_sbom.py"
+      - "pyproject.toml"
 
 permissions:
   contents: read
@@ -53,10 +55,18 @@ jobs:
       - name: Verify built wheel and sdist in isolated environments outside repo
         run: python scripts/verify_dist_artifacts.py --dist-dir dist
 
+      - name: Inventory and verify the release archives
+        run: |
+          python scripts/release_sbom.py dist
+          python scripts/release_sbom.py dist --check
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$(jq -r .metadata.component.version dist/sbom.cdx.json)"
+          fi
+
       - name: Generate SHA256SUMS
         run: |
           cd dist
-          sha256sum *.whl *.tar.gz > SHA256SUMS.txt
+          sha256sum *.whl *.tar.gz sbom.cdx.json > SHA256SUMS.txt
 
       - name: Transfer verified packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -109,16 +119,16 @@ jobs:
           statement = json.loads(base64.b64decode(envelope["payload"], validate=True))
           if statement["predicateType"] != "https://slsa.dev/provenance/v1":
               raise SystemExit("Expected SLSA v1 build provenance")
-          files = [*Path().glob("*.whl"), *Path().glob("*.tar.gz"), Path("SHA256SUMS.txt")]
+          files = [*Path().glob("*.whl"), *Path().glob("*.tar.gz"), Path("sbom.cdx.json"), Path("SHA256SUMS.txt")]
           expected = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
           subjects = statement["subject"]
-          if len(files) != 3 or len(subjects) != 3 or expected != {
+          if len(files) != 4 or len(subjects) != 4 or expected != {
               s["name"]: s["digest"]["sha256"] for s in subjects
           }:
               raise SystemExit("Attestation subjects do not match release assets")
           Path("provenance.intoto.jsonl").write_text(json.dumps(envelope) + "\n")
           PY
-          for file in *.whl *.tar.gz SHA256SUMS.txt; do
+          for file in *.whl *.tar.gz sbom.cdx.json SHA256SUMS.txt; do
             gh attestation verify "$file" --bundle provenance.sigstore.json \
               --repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" \
               --source-digest "$GITHUB_SHA" --deny-self-hosted-runners \
@@ -132,6 +142,6 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --generate-notes *.whl *.tar.gz SHA256SUMS.txt \
+            --verify-tag --draft --generate-notes *.whl *.tar.gz sbom.cdx.json SHA256SUMS.txt \
             provenance.sigstore.json provenance.intoto.jsonl
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
