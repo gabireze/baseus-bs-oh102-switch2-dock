@@ -1,0 +1,36 @@
+name: Report compatibility or a failure
+description: Share partial results on a console or computer.
+title: '[Report compatibility or a failure] '
+body:
+- type: markdown
+  attributes:
+    value: Public report. [Read the evidence rules](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/COMPATIBILITY.md).
+      No device access or flashing required. For vulnerabilities follow [SECURITY.md](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/SECURITY.md).
+- type: input
+  id: context
+  attributes:
+    label: Product model or software component
+    description: Only public model names or component names. Never include unique IDs.
+  validations:
+    required: true
+- type: textarea
+  id: conditions
+  attributes:
+    label: Conditions
+    description: Which host, OS, firmware, charger and peripherals were involved?
+  validations:
+    required: true
+- type: textarea
+  id: result
+  attributes:
+    label: Observations
+    description: What worked, failed or remained untested? Include order of connection and repeatability.
+  validations:
+    required: true
+- type: checkboxes
+  id: privacy
+  attributes:
+    label: Publication check
+    options:
+    - label: I removed firmware, raw logs, attachments, serial numbers, MAC addresses, local paths and personal details.
+      required: true

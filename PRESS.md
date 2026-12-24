@@ -1,0 +1,27 @@
+# Switch 2 Dock · Press kit
+
+This project documents how one Baseus StarJoy 8-in-1 (BS-OH102) delivered a 4K60 HDR10 signal from a Nintendo Switch 2 after a change to its USB Power Delivery firmware. This repository contains the Switch 2 patch and testing guide. Gabriel de Rezende Gonçalves recovered a complete 512 KiB flash image from his hub and analyzed its controller firmware in software. Seven physical iterations exposed a timing problem. The controller could discard an early display notification even when charging worked. The final patch waits for the controller to be ready. The Realtek video bridge runs its original firmware.
+
+## What was tested?
+
+- **One hub, one researcher.** Both projects describe the same unit. Independent reproduction remains open. [See the revision and limits](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/COMPATIBILITY.md).
+- **Switch 2 system 23.6.0.** The test setup delivered 3840 × 2160 at 60 Hz with HDR10, HDMI audio, a USB keyboard, wired networking and charging together. Color was judged visually. A wired connection alone does not establish gigabit throughput.
+- **Windows 11 and Apple Silicon macOS.** Laptop tests covered video, data and power. HDMI audio on macOS remains unresolved. See the [host measurements](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/11-host-compatibility-and-benchmarks.md).
+
+## Questions for publication
+
+**Does every BS-OH102 work?** That remains unknown. Matching product names can hide different components. Docking an already sleeping console also needed another lock and unlock on the reference unit.
+
+**Is the firmware available?** The public projects distribute source and tools. The manufacturer image stays private. Rebuilding a patch requires a compatible original backup. Flashing can permanently disable a hub.
+
+**How was AI used?** AI assisted firmware analysis, coding and testing. Gabriel directed the investigation and ran the physical trials. [Read the methodology](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/AI-ASSISTED-RESEARCH.md).
+
+## Author and resources
+
+Gabriel de Rezende Gonçalves is a Brazilian software engineer with a degree in Software Engineering and an MBA in Solutions Architecture. This was his first reverse-engineering project. [mkopec’s original work](https://github.com/mkopec/switch2-hub-patcher) inspired the investigation. This independent project has no manufacturer endorsement.
+
+- [Author and public contact options](https://github.com/gabireze) · [Public questions](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose)
+- [Seven physical trials and their results](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md) · [Architecture and timing diagrams](https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press.html#figures)
+- [Dock implementation](https://github.com/gabireze/baseus-bs-oh102-switch2-dock) · [Hardware research](https://github.com/gabireze/baseus-bs-oh102-research)
+
+The figures are explanatory illustrations. No photographs or demonstration footage are included. Please arrange permission and credit with the author before using separate media.

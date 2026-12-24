@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compatibility and independent reproduction | Baseus BS-OH102 · Switch 2 Dock</title>
+<link rel="canonical" href="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/compatibility.html">
+<meta property="og:title" content="Compatibility and independent reproduction | Baseus BS-OH102 · Switch 2 Dock">
+<meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/preview.png">
+  <meta property="og:image:alt" content="Baseus BS-OH102 · Switch 2 Dock · HPD timing diagram">
+  <meta name="twitter:image" content="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/preview.png">
+<link rel="stylesheet" href="resources.css"></head>
+<body><div class="wrap"><header><a href="./">← BS-OH102 · Switch 2 Dock</a><nav class="btns" aria-label="Research resources"><a class="btn" href="press.html">Press kit &amp; diagrams</a><a class="btn" href="methodology.html">AI methodology</a><a class="btn" href="compatibility.html">Compatibility</a><a class="btn primary" href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose">Report a finding</a></nav></header>
+<main><h1>Compatibility and independent reproduction</h1>
+<p>This repository contains the Switch 2 patch and testing guide. This register tracks Switch 2 docking with V7-SF-HPD2. Both repositories describe the <strong>same single hub</strong> with Puya P25Q40H flash and a Realtek Dp1.4 FW 2.0 bridge. No independent unit is confirmed in this register.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>VL822</th>
+<th>VL103</th>
+<th>Evidence</th>
+<th>Confirmed units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BS-OH102</td>
+<td>06D4</td>
+<td>138.81.2.38</td>
+<td>Author tested</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Other BS-OH102 revisions</td>
+<td>Unknown</td>
+<td>Unknown</td>
+<td>Awaiting evidence</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Other VL103 hubs</td>
+<td>Unknown</td>
+<td>Varies</td>
+<td>Research only</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/compatibility.json">Machine-readable register</a> · <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md">Physical evidence</a> · <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/06-open-items-and-roadmap.md">Known limits</a></p>
+<h2>Three ways to help</h2>
+<ol>
+<li><strong>Identify a revision.</strong> Report the product model and any already known controller revisions. Unknown fields are welcome. No hardware modification or backup is needed.</li>
+<li><strong>Compare offline.</strong> If you already hold a private backup, use the offline inspect command described in the README. Transcribe only non-unique component models and versions. Keep files and full output private.</li>
+<li><strong>Report an existing physical trial.</strong> Include software versions, charger rating, connection order, display mode, successes out of attempts and failures. Distinguish waking while docked from attaching while asleep. Experimental writes can permanently disable a hub. Only experienced researchers with independent recovery equipment should consider them. Reporting never requires flashing.</li>
+</ol>
+<p><a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose">Choose a report form</a>. Report each physical unit once across the two projects. Update the original issue with repeat attempts. Never upload firmware, raw logs, identifiers, screenshots or personal details. Use <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/SECURITY.md">private security reporting</a> for vulnerabilities.</p>
+<h2>Review rules</h2>
+<p>Maintainers review the revision, test conditions and outcome before counting a distinct unit. Link the public report and update both registers together. Count repeat trials separately from units. Keep unsuccessful and inconclusive observations visible. A matching chip alone does not establish compatibility. <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/05-porting-to-other-vl103-hubs.md">Porting research</a> explains why.</p>
+</main>
+<footer><a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock">Source on GitHub</a> · Independent research by Gabriel de Rezende Gonçalves</footer></div></body></html>

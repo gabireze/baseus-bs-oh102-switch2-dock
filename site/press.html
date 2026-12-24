@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switch 2 Dock · Press kit | Baseus BS-OH102 · Switch 2 Dock</title>
+<link rel="canonical" href="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press.html">
+<meta property="og:title" content="Switch 2 Dock · Press kit | Baseus BS-OH102 · Switch 2 Dock">
+<meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/preview.png">
+  <meta property="og:image:alt" content="Baseus BS-OH102 · Switch 2 Dock · HPD timing diagram">
+  <meta name="twitter:image" content="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/preview.png">
+<link rel="stylesheet" href="resources.css"></head>
+<body><div class="wrap"><header><a href="./">← BS-OH102 · Switch 2 Dock</a><nav class="btns" aria-label="Research resources"><a class="btn" href="press.html">Press kit &amp; diagrams</a><a class="btn" href="methodology.html">AI methodology</a><a class="btn" href="compatibility.html">Compatibility</a><a class="btn primary" href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose">Report a finding</a></nav></header>
+<main><h1>Switch 2 Dock · Press kit</h1>
+<p>This project documents how one Baseus StarJoy 8-in-1 (BS-OH102) delivered a 4K60 HDR10 signal from a Nintendo Switch 2 after a change to its USB Power Delivery firmware. This repository contains the Switch 2 patch and testing guide. Gabriel de Rezende Gonçalves recovered a complete 512 KiB flash image from his hub and analyzed its controller firmware in software. Seven physical iterations exposed a timing problem. The controller could discard an early display notification even when charging worked. The final patch waits for the controller to be ready. The Realtek video bridge runs its original firmware.</p>
+<h2>What was tested?</h2>
+<ul>
+<li><strong>One hub, one researcher.</strong> Both projects describe the same unit. Independent reproduction remains open. <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/COMPATIBILITY.md">See the revision and limits</a>.</li>
+<li><strong>Switch 2 system 23.6.0.</strong> The test setup delivered 3840 × 2160 at 60 Hz with HDR10, HDMI audio, a USB keyboard, wired networking and charging together. Color was judged visually. A wired connection alone does not establish gigabit throughput.</li>
+<li><strong>Windows 11 and Apple Silicon macOS.</strong> Laptop tests covered video, data and power. HDMI audio on macOS remains unresolved. See the <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/11-host-compatibility-and-benchmarks.md">host measurements</a>.</li>
+</ul>
+<h2>Questions for publication</h2>
+<p><strong>Does every BS-OH102 work?</strong> That remains unknown. Matching product names can hide different components. Docking an already sleeping console also needed another lock and unlock on the reference unit.</p>
+<p><strong>Is the firmware available?</strong> The public projects distribute source and tools. The manufacturer image stays private. Rebuilding a patch requires a compatible original backup. Flashing can permanently disable a hub.</p>
+<p><strong>How was AI used?</strong> AI assisted firmware analysis, coding and testing. Gabriel directed the investigation and ran the physical trials. <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/AI-ASSISTED-RESEARCH.md">Read the methodology</a>.</p>
+<h2>Author and resources</h2>
+<p>Gabriel de Rezende Gonçalves is a Brazilian software engineer with a degree in Software Engineering and an MBA in Solutions Architecture. This was his first reverse-engineering project. <a href="https://github.com/mkopec/switch2-hub-patcher">mkopec’s original work</a> inspired the investigation. This independent project has no manufacturer endorsement.</p>
+<ul>
+<li><a href="https://github.com/gabireze">Author and public contact options</a> · <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose">Public questions</a></li>
+<li><a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md">Seven physical trials and their results</a> · <a href="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press.html#figures">Architecture and timing diagrams</a></li>
+<li><a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock">Dock implementation</a> · <a href="https://github.com/gabireze/baseus-bs-oh102-research">Hardware research</a></li>
+</ul>
+<p>The figures are explanatory illustrations. No photographs or demonstration footage are included. Please arrange permission and credit with the author before using separate media.</p>
+<section id="figures"><h2>Inside the reference hub</h2>
+<p>Three paths through the same USB-C connector. This functional diagram omits wiring and power rails.</p>
+<figure class="path"><strong>USB-C</strong><div>Power negotiation <b>VIA VL103</b> Power roles and display mode</div><div>USB data <b>VIA VL822</b> USB devices and Ethernet</div><div>DisplayPort video <b>Realtek Dp1.4</b> HDMI to the display</div></figure>
+<h2>From power to video</h2>
+<p>Conceptual USB-PD flow inferred from firmware. Message ordering can vary. No wire capture was made.</p>
+<ol class="flow"><li>Power role and contract</li><li>Identity and service discovery</li><li>Vendor messages and mode entry</li><li>DisplayPort configuration</li><li>Hot Plug Detect (HPD) notification</li></ol>
+<h3>Why an early signal could disappear</h3>
+<figure class="gate"><div>DP Configure<br><b>0 ms</b></div><div>Early HPD can be dropped<br><b>≈ 300 ms gate</b></div><div>Check readiness<br><b>Then signal HPD</b></div></figure>
+<p>The interval comes from the controller firmware. It is not a measurement of time to first picture. The patch waits for readiness flags instead of relying on a fixed delay alone.</p>
+<table><thead><tr><th>Reference unit</th><th>Stock</th><th>V7-SF-HPD2</th></tr></thead><tbody><tr><th>Switch 2</th><td>Charging only</td><td>TV mode with HDR10</td></tr><tr><th>VL103</th><td>Factory policy</td><td>Modified negotiation and HPD handling</td></tr><tr><th>Video bridge</th><td>Realtek FW 2.0</td><td>Unchanged</td></tr></tbody></table>
+<h2>Seven iterations on one unit</h2><ol class="timeline"><li><b>V6-5W</b> Charging only</li><li><b>V6-5W-PlanB</b> No TV on either charger</li><li><b>V7-Diag-SW2</b> Intermittent video</li><li><b>V7-Dual</b> Charging only</li><li><b>V7-Diag-SF</b> Six successful starts</li><li><b>V7-SF-HPD</b> Replug still failed</li><li><b>V7-SF-HPD2</b> Replug and docked wake worked</li></ol><p>Connecting while the console was already asleep remained an exception in the final trial.</p></section></main>
+<footer><a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock">Source on GitHub</a> · Independent research by Gabriel de Rezende Gonçalves</footer></div></body></html>

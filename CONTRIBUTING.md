@@ -23,6 +23,8 @@ Community test reports, hardware revision logs, Scenario 4 investigations, and p
 
 ## Reports and pull requests
 
+[Choose a structured form](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose) or review the [evidence and privacy rules](COMPATIBILITY.md). Use one issue per unit across both projects.
+
 Use [GitHub Issues](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues) in English for reproducible bugs, feature requests and design discussions. Include the software version, expected outcome and a minimal synthetic example. Search closed issues first. Send security concerns through [private reporting](SECURITY.md) instead.
 
 Fork the repository, create a topic branch and open a pull request against `main`. Explain the change, limitations and test results. Submit original work under the project MIT license. Every substantial feature must include new automated tests. Add a regression for a bug fix where practical. Keep firmware, device identifiers and raw logs out of the repository. Resolve review conversations and address compiler, test and analysis warnings before merge.
