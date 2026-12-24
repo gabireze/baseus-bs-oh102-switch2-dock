@@ -21,7 +21,7 @@ This project documents how one Baseus StarJoy 8-in-1 (BS-OH102) delivered a 4K60
 Gabriel de Rezende Gonçalves is a Brazilian software engineer with a degree in Software Engineering and an MBA in Solutions Architecture. This was his first reverse-engineering project. [mkopec’s original work](https://github.com/mkopec/switch2-hub-patcher) inspired the investigation. This independent project has no manufacturer endorsement.
 
 - [Author and public contact options](https://github.com/gabireze) · [Public questions](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose)
-- [Seven physical trials and their results](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md) · [Architecture and timing diagrams](https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press.html#figures)
+- [Seven physical trials and their results](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md) · [Architecture and timing diagrams](https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press/#figures)
 - [Dock implementation](https://github.com/gabireze/baseus-bs-oh102-switch2-dock) · [Hardware research](https://github.com/gabireze/baseus-bs-oh102-research)
 
 The figures are explanatory illustrations. No photographs or demonstration footage are included. Please arrange permission and credit with the author before using separate media.

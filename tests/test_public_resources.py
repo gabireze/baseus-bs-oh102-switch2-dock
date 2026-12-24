@@ -44,19 +44,27 @@ def test_public_register_matches_markdown_and_pages():
     rows = [[v.strip() for v in line.strip("|").split("|")]
             for line in lines if line.startswith("|")]
     assert rows[2:] == expected
-    assert Page("compatibility.html").rows[1:] == expected
+    assert Page("compatibility/index.html").rows[1:] == expected
     assert sum(row["confirmed_units"] for row in register["records"]) == 1 + register["independent_units"]
 
 
 def test_resource_navigation_and_preview():
-    pages = {"press.html", "methodology.html", "compatibility.html"}
+    slugs = {"press", "methodology", "compatibility"}
     sitemap = ElementTree.parse(SITE / "sitemap.xml")
-    entries = {item.text.split("/")[-1] for item in sitemap.findall(".//{*}loc")}
-    assert pages <= entries
-    for filename in pages | {"index.html"}:
-        page = Page(filename)
-        assert pages <= page.links
+    entries = {item.text for item in sitemap.findall(".//{*}loc")}
+    home = next(url for url in entries if url.endswith(("switch2-dock/", "research/")))
+    assert entries == {home} | {home + slug + "/" for slug in slugs}
+    for folder in slugs | {""}:
+        page = Page(Path(folder) / "index.html")
+        prefix = "../" if folder else ""
+        assert {f"{prefix}{slug}/" for slug in slugs} <= page.links
         assert any(link.endswith("/issues/new/choose") for link in page.links)
+        if folder:
+            assert "../" in page.links
+            canonical = f'<link rel="canonical" href="{home}{folder}/">'
+            for path in (SITE / folder / "index.html", SITE / f"{folder}.html"):
+                assert canonical in path.read_text(encoding="utf-8")
+            assert f"./{folder}/" in Page(f"{folder}.html").links
     image = (SITE / "preview.png").read_bytes()
     assert image[:8] == b"\x89PNG\r\n\x1a\n"
     assert struct.unpack(">II", image[16:24]) == (1200, 630)

@@ -57,7 +57,7 @@ Omit `--output` for JSON on stdout. The destination must be a new `.json` file. 
 
 The Dock and Research projects share **one physical BS-OH102**. We welcome independent reports, including failures and different revisions. You can participate without writing to a device. Keep backups, logs and identifiers private.
 
-[Report a finding](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose) · [Compatibility register](COMPATIBILITY.md) · [AI-assisted methodology](docs/AI-ASSISTED-RESEARCH.md) · [Press kit](PRESS.md) · [Illustrated timeline](https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press.html#figures)
+[Report a finding](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose) · [Compatibility register](COMPATIBILITY.md) · [AI-assisted methodology](docs/AI-ASSISTED-RESEARCH.md) · [Press kit](PRESS.md) · [Illustrated timeline](https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press/#figures)
 
 ## Why Your Baseus Hub Charges Switch 2 Without HDMI Video (And Why This Hub Is Special)
 

@@ -29,6 +29,6 @@
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/09-testing-and-verification-tutorial.md
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/10-spi-canary-and-recovery.md
   - https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/11-host-compatibility-and-benchmarks.md
-- Switch 2 Dock · Press kit: https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press.html
-- AI-assisted research · Switch 2 Dock: https://gabireze.com.br/baseus-bs-oh102-switch2-dock/methodology.html
-- Compatibility and independent reproduction: https://gabireze.com.br/baseus-bs-oh102-switch2-dock/compatibility.html
+- Switch 2 Dock · Press kit: https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press/
+- AI-assisted research · Switch 2 Dock: https://gabireze.com.br/baseus-bs-oh102-switch2-dock/methodology/
+- Compatibility and independent reproduction: https://gabireze.com.br/baseus-bs-oh102-switch2-dock/compatibility/
