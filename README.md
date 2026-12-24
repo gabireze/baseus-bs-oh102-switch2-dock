@@ -9,6 +9,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Zero Dependencies](https://img.shields.io/badge/runtime%20deps-0%20(no%20SDCC%20needed)-brightgreen)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18636/badge)](https://www.bestpractices.dev/projects/18636)
 
 [Validated Results](#validated-switch-2-2360-results) · [Supported Hardware](#supported-hardware-exact-revision-required) · [Quickstart](#quickstart-windows--offline-any-os) · [FAQ](#frequently-asked-questions-faq) · [Known Limits](#known-limitations--pending-tests) · [Other VL103 Hubs](docs/05-porting-to-other-vl103-hubs.md) · [Documentation](#documentation)
 
