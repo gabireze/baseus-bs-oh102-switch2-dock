@@ -25,6 +25,7 @@
 
     .wrap {max-width:860px;overflow-wrap:anywhere}
     header {text-align:left;padding-bottom:1rem}
+    main {padding-top:clamp(1.5rem, 4vw, 2.25rem)}
     .btns {justify-content:start}
     figure,.flow,.timeline {margin:1.4rem 0;padding:0}
     .path,.flow,.gate {display:flex;gap:.6rem;align-items:stretch}

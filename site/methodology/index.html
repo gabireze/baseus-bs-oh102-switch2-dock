@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-assisted research · Switch 2 Dock | Baseus BS-OH102 · Switch 2 Dock</title>
+<link rel="canonical" href="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/methodology/">
+<meta property="og:url" content="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/methodology/">
+<meta property="og:title" content="AI-assisted research · Switch 2 Dock | Baseus BS-OH102 · Switch 2 Dock">
+<meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/preview.png">
+  <meta property="og:image:alt" content="Baseus BS-OH102 · Switch 2 Dock · HPD timing diagram">
+  <meta name="twitter:image" content="https://gabireze.com.br/baseus-bs-oh102-switch2-dock/preview.png">
+<link rel="stylesheet" href="../resources.css"></head>
+<body><div class="wrap"><header><a href="../">← BS-OH102 · Switch 2 Dock</a><nav class="btns" aria-label="Research resources"><a class="btn" href="../press/">Press kit &amp; diagrams</a><a class="btn" href="../methodology/">AI methodology</a><a class="btn" href="../compatibility/">Compatibility</a><a class="btn primary" href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose">Report a finding</a></nav></header>
+<main><h1>AI-assisted research · Switch 2 Dock</h1>
+<p>Gabriel de Rezende Gonçalves led this project, selected the experiments, made the engineering decisions and performed the physical tests. With a software engineering background and no electronics bench, he approached his first reverse-engineering project through software. <a href="https://github.com/mkopec/switch2-hub-patcher">mkopec’s research</a> supplied the starting point for the Switch 2 investigation.</p>
+<h2>How the work was split</h2>
+<ul>
+<li>Gabriel used OpenAI Codex (GPT-6.3 Astra) and Google Antigravity (Gemini Neon) to trace 8051 instructions, propose explanations, develop Python tools and assembly patches, write tests, review code and prepare documentation. These tool and model names come from the author.</li>
+<li>One agent would propose an interpretation or change. The other could examine the underlying bytes and challenge its assumptions. Agreement between agents provided a hypothesis to test, never an independent hardware result.</li>
+<li><a href="https://github.com/morluto/rea">REA</a> 6.9.0 helped check hashes and inspect byte distributions and entropy. Separate Python analysis traced code references. A long erased region alone cannot establish that it is safe to use.</li>
+<li>The investigation cross-checked manufacturer material, unofficial technical references, public firmware packages, open-source tools and observations from the author's own unit.</li>
+</ul>
+<h2>How a hypothesis failed</h2>
+<p>A probe intended to distinguish the console from laptops looked promising in software. On the tested unit, V7-Dual charged the console but produced no TV signal with either charger. Removing that probe and changing the initial power role improved attachment. Reconnection still exposed a second problem. Firmware analysis showed that the controller could discard a display notification during a roughly 300 ms interval after DisplayPort configuration.</p>
+<p><a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/01-physical-validation-campaign.md">Review the seven iterations</a> and <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/docs/02-root-causes-and-architecture.md">the firmware analysis</a>.</p>
+<h2>What the evidence establishes</h2>
+<table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Scope</th>
+<th>Limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Static analysis</td>
+<td>Firmware branches, descriptors and timing conditions</td>
+<td>Cannot establish electrical behavior</td>
+</tr>
+<tr>
+<td>Simulation</td>
+<td>Selected CPU paths and error handling with synthetic inputs</td>
+<td>Cannot establish physical recovery</td>
+</tr>
+<tr>
+<td>Physical observation</td>
+<td>Video, power and peripheral behavior on one hub</td>
+<td>Cannot predict another revision</td>
+</tr>
+<tr>
+<td>Independent reproduction</td>
+<td>Open request for another owner's results</td>
+<td>No second unit confirmed here</td>
+</tr>
+</tbody>
+</table>
+<p>The project recovered the complete 512 KiB image from the reference unit. The Dock tools rebuild a modified 32 KiB controller image from a verified original. These operations do not recover the manufacturer's source code. The repositories exclude proprietary images. There was no dedicated USB-PD analyzer capture, so negotiation diagrams describe inferred behavior.</p>
+<p><a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose">Report a revision or result</a> · <a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock/blob/main/COMPATIBILITY.md">Compatibility record</a></p>
+</main>
+<footer><a href="https://github.com/gabireze/baseus-bs-oh102-switch2-dock">Source on GitHub</a> · Independent research by Gabriel de Rezende Gonçalves</footer></div></body></html>
