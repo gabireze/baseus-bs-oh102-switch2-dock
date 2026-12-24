@@ -36,7 +36,7 @@ python -m pip install --require-hashes --only-binary=:all: -r requirements-ci.tx
 python -m pip install --no-deps --no-index --no-build-isolation -e .
 python -W error::SyntaxWarning -m compileall -q -f src scripts tests fuzz
 python -m coverage run --source=src --branch -m pytest -v
-python -m coverage report --precision=2 --fail-under=72.9
+python -m coverage report --precision=2 --fail-under=80
 python -m coverage report --include='*/crc.py' --fail-under=100
 python -m build --no-isolation
 python scripts/verify_dist_artifacts.py --dist-dir dist
@@ -44,6 +44,6 @@ python scripts/release_sbom.py dist
 python scripts/release_sbom.py dist --check
 ```
 
-The required Ubuntu 3.12 job measures combined statement and branch coverage across all of `src`, including the USB transport. Its floor is 72.9% overall and 100% for CRC. Increase floors as stable coverage improves. Review the JSON artifact for uncovered paths. The separate Linux differential suite requires SDCC and uCsim. Install those tools before running `REQUIRE_SDCC=1 pytest tests/test_sdcc_differential.py`. [Fuzzing](fuzz/README.md) has its own lock and required job. No transport or hardware coverage is implied by simulation.
+The required Ubuntu 3.12 job measures combined statement and branch coverage across all of `src`, including the USB transport. CI requires at least 80% combined coverage, 80% of statements and 80% of branches. CRC coverage must remain at 100%. Increase floors as stable coverage improves. Review the JSON artifact for uncovered paths. The separate Linux differential suite requires SDCC and uCsim. Install those tools before running `REQUIRE_SDCC=1 pytest tests/test_sdcc_differential.py`. [Fuzzing](fuzz/README.md) has its own lock and required job. No transport or hardware coverage is implied by simulation.
 
 Refresh the coverage lock with `uv pip compile --python-version 3.12 --python-platform x86_64-unknown-linux-gnu --generate-hashes --no-header --only-binary :all: --index-url https://pypi.org/simple --upgrade requirements-coverage.in -o requirements-coverage.txt`. Review all changes. Release builds use the separate CI lock.
