@@ -17,9 +17,10 @@ concurrency:
 
 jobs:
   build:
+    name: Build static site
     permissions:
       contents: read
-      pages: read
+      pages: read # Read Pages configuration during the build
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -35,12 +36,13 @@ jobs:
           path: "site"
 
   deploy:
+    name: Publish static site
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      pages: write
-      id-token: write
+      pages: write # Deploy the built artifact
+      id-token: write # Authenticate the deployment with OIDC
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

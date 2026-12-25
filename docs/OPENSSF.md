@@ -37,3 +37,5 @@ Review date 2026-12-23. [Project assessment](https://www.bestpractices.dev/en/pr
 | dynamic_analysis, dynamic_analysis_unsafe, dynamic_analysis_enable_assertions, dynamic_analysis_fixed | [Hypothesis and Atheris](../fuzz/README.md), assertions in pytest and differential simulations. No physical device or instrumented memory-safety analysis of native 8051 execution. Keep that recommendation open. |
 
 Review confirmed analysis findings promptly and prioritize exploitable and critical defects. Record a regression test and any public advisory in the release history. Revisit evidence as issue volume and contributor responsibilities change.
+
+[Silver readiness and outstanding evidence](OPENSSF-SILVER.md)
