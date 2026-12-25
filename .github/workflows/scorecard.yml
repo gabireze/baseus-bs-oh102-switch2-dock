@@ -12,8 +12,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: scorecard-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   scorecard:
+    name: Evaluate OpenSSF Scorecard
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

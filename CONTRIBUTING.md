@@ -49,3 +49,21 @@ python scripts/release_sbom.py dist --check
 The required Ubuntu 3.12 job measures combined statement and branch coverage across all of `src`, including the USB transport. CI requires at least 90% combined coverage, 90% of statements and 90% of branches. CRC coverage must remain at 100%. Increase floors as stable coverage improves. Review the JSON artifact for uncovered paths. The separate Linux differential suite requires SDCC and uCsim. Install those tools before running `REQUIRE_SDCC=1 pytest tests/test_sdcc_differential.py`. [Fuzzing](fuzz/README.md) has its own lock and required job. No transport or hardware coverage is implied by simulation.
 
 Refresh the coverage lock with `uv pip compile --python-version 3.12 --python-platform x86_64-unknown-linux-gnu --generate-hashes --no-header --only-binary :all: --index-url https://pypi.org/simple --upgrade requirements-coverage.in -o requirements-coverage.txt`. Review all changes. Release builds use the separate CI lock.
+
+## Workflow and dependency checks
+
+Pull requests to main, main pushes and weekly runs use [security.yml](.github/workflows/security.yml). Run `actionlint` and `zizmor --offline --pedantic .github/workflows` with the versions in that workflow. When updating standalone tools, verify the Linux archive digests against upstream releases before replacing them.
+
+In a fresh Python 3.12 Linux environment run the following from the repository root. This audit needs PyPI network access and is separate from offline tests.
+
+```sh
+python -m pip install --require-hashes --only-binary=:all: -r requirements-security.txt
+python -m pip check
+python -I scripts/audit_locks.py
+```
+
+The audit includes pins for other platforms and interpreters, without installing the audited set. It checks published advisories, not unknown defects. Investigate failures before merging. Update affected inputs, regenerate locks and rerun tests. Refresh the audit tool lock as follows.
+
+```sh
+uv pip compile --python-version 3.12 --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header --only-binary :all: --index-url https://pypi.org/simple --upgrade requirements-security.in -o requirements-security.txt
+```
