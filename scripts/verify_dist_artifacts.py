@@ -68,6 +68,19 @@ def _verify_artifact(mode: str, artifact: Path, repo_root: Path, expected_versio
         if expected_version not in ver_out:
             raise AssertionError(f"{mode}: expected version {expected_version!r} in {ver_out!r}")
 
+        # Exercise the installed CLI with a synthetic erased bank outside the checkout.
+        import json
+        bank = work_dir / "erased.bin"
+        bank.write_bytes(bytes([255]) * 32768)
+        output = subprocess.run(
+            [str(vcli), "report", str(bank)], cwd=str(work_dir),
+            capture_output=True, text=True, check=True,
+        )
+        result = json.loads(output.stdout)
+        if (result["banks"]["standalone"]["identity"] != "erased"
+                or result["hardware_compatibility"] != "not_assessed"):
+            raise AssertionError(f"{mode}: unexpected offline report")
+
         probe_code = f"""
 from pathlib import Path
 import oh102_sw2
@@ -102,7 +115,7 @@ print(f"{mode}: isolated verification passed ({{pkg_path}})")
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify built wheel and sdist in isolated venvs")
     parser.add_argument("--dist-dir", type=Path, required=True, help="Directory containing built .whl and .tar.gz")
-    parser.add_argument("--version", default="0.1.6", help="Expected package version")
+    parser.add_argument("--version", default="0.1.7", help="Expected package version")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent
