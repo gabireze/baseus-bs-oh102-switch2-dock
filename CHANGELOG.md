@@ -4,6 +4,10 @@ All notable changes to `baseus-bs-oh102-switch2-dock` (`sw2-oh102`) are document
 
 ## Unreleased
 
+## [0.1.7] - 2026-12-24
+
+- Publish research methods, compatibility reports, issue forms and clean documentation URLs. Firmware profiles remain unchanged.
+
 - Add an offline `report` command with a restricted JSON schema and exclusive file creation.
 - Retry a failed final audit checkpoint once without repeating device operations. Preserve the original exception during rollback.
 - Reject incomplete double reads and out-of-bounds ranges. Release handles if USB interface validation fails.

@@ -35,7 +35,7 @@
 
 ## Share an offline compatibility report
 
-Available from the current source checkout after installation. Release v0.1.6 predates this command. With an existing private image, run locally without a connected hub.
+Available since v0.1.7. With an existing private image, run locally without a connected hub.
 
 ```sh
 sw2-oh102 report backup.bin --output report.json
