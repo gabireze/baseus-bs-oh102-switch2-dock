@@ -19,8 +19,11 @@ We keep this list fully transparent so users and contributors know exactly what 
 
 ### Priority A — Scenario 4 (Plugging Switch 2 While Already Locked → Unlocking)
 - **Observed on `V7-SF-HPD2`:** When the Switch 2 is plugged into the hub while already asleep/locked, waking it on the first try does not bring up the TV; putting it back to sleep once and waking it again while connected immediately brings up 4K HDR10.
-- **Likely cause [Hypothesis]:** While asleep on initial attach, Switch 2 either delays `0x23(0)` until wake (at which point `XDATA[0x0070].7 == 1`, triggering `sw2_cmd23_wake`'s `0x1A -> ~100 ms -> 0x9A` pulse) or skips a re-training step if `DP Status Update` / `DP Configure` ran before unlock.
-- **Best diagnostic:** A USB-PD CC capture (`CY4500` / `KM003C` / `FNB58`) comparing Scenario 3 (sleep while docked → wake, which passed on every attempt observed) vs. Scenario 4 (plug while locked → wake) will pinpoint the exact VDM/HPD timing delta.
+- **Root-cause finding from official dock capture ([`@sap6` in `sap6/s2dock#2`](https://github.com/sap6/s2dock/discussions/2#discussioncomment-20819715) & LTT Labs CY4500 Test 2):**
+  - On attach while asleep, Switch 2 does **not** hold back `0x23(0)` until wake: it sends `0x23(0)` right after attach, then sends `0x23(1)` about **3.9 s** later (dropping HPD Low, `XDATA[0x2944].7 = 0`).
+  - On the **first wake only**, Switch 2 reads VDMs `0x01`, `0x02`, `0x06`, and `0x04` during a **~0.70 s** window after `0x23(0)`, and the official dock waits **0.70 s** before emitting `DP Attention 0x9A` (HPD High).
+  - In `V7-SF-HPD2` (`baseus_v7_sf_hpd2.asm` line 602), because `XDATA[0x0070].7 == 1` and HPD is already Low from the `0x23(1)` ~3.9 s earlier, `sw2_wake_hpd_pump` fires `0x9A` almost immediately after `0x23(0)` — colliding with the first-wake `0x01`/`0x02`/`0x06`/`0x04` reads. Subsequent wakes skip those reads, which explains why locking and unlocking once recovers immediately.
+- **Candidate fix (untested, future iteration):** Add a **~0.7 s** delay after `0x23(0)` before `sw2_wake_hpd_pump` emits `0x9A` when HPD is already Low, verify offline in `Sim8051`, and validate physically on Switch 2 (preserving `V7-SF-HPD2` untouched until physically confirmed).
 
 ### Priority B — Optional `V8-Dual` (Laptop-With-Charger Dual-Profile Identity)
 - Only needed if Pending Test #1 reveals any laptop/host that dislikes `057E:2062` or `DP Status Update = 0x1A` when an external PD charger is attached.
