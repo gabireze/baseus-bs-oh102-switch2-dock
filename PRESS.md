@@ -25,3 +25,17 @@ Gabriel de Rezende Gonçalves is a Brazilian software engineer with a degree in 
 - [Dock implementation](https://github.com/gabireze/baseus-bs-oh102-switch2-dock) · [Hardware research](https://github.com/gabireze/baseus-bs-oh102-research)
 
 The figures are explanatory illustrations. No photographs or demonstration footage are included. Please arrange permission and credit with the author before using separate media.
+
+## Press coverage
+
+### Featured
+
+- **Tom's Hardware** (2026-12-31, EN): [Software engineer cracks Nintendo Switch 2 dock check with GPT-6.3 Astra and Gemini Neon: 1,907-byte patch turns Baseus USB-C hub into a 4K 60Hz HDR dock](https://www.tomshardware.com/video-games/nintendo/software-engineer-cracks-nintendo-switch-2-dock-check-with-gpt-6-3-astra-and-gemini-neon-1-907-byte-patch-turns-baseus-usb-c-hub-into-a-4k-60hz-hdr-dock)
+
+### Additional coverage and community write-ups
+
+| Date | Outlet | Language | Link |
+| --- | --- | --- | --- |
+| 2026-12-31 | MLQ.ai | EN | [AI-assisted 1,907-byte patch turns a Baseus hub into a 4K60 Switch 2 dock](https://mlq.ai/news/ai-assisted-1907-byte-patch-turns-a-baseus-hub-into-a-4k60-switch-2-dock/) |
+| 2026-12-31 | Migovi | VI | [Nintendo Switch 2: Mo khoa dock tu hub Baseus](https://migovi.com/nintendo-switch-2-mo-khoa-dock-hub-baseus/) |
+| 2026-12-31 | TabNews (author write-up) | PT-BR | [Engenharia reversa em um hub USB-C Baseus para rodar 4K60 HDR10 no Nintendo Switch 2](https://www.tabnews.com.br/gabireze/engenharia-reversa-em-um-hub-usb-c-baseus-para-rodar-4k60-hdr10-no-nintendo-switch-2-patch-de-1-907-bytes-em-8051) |

@@ -59,6 +59,10 @@ The Dock and Research projects share **one physical BS-OH102**. We welcome indep
 
 [Report a finding](https://github.com/gabireze/baseus-bs-oh102-switch2-dock/issues/new/choose) · [Compatibility register](COMPATIBILITY.md) · [AI-assisted methodology](docs/AI-ASSISTED-RESEARCH.md) · [Press kit](PRESS.md) · [Illustrated timeline](https://gabireze.com.br/baseus-bs-oh102-switch2-dock/press/#figures)
 
+## Press coverage
+
+Featured on **Tom's Hardware** (2026-12-31): [Software engineer cracks Nintendo Switch 2 dock check with GPT-6.3 Astra and Gemini Neon: 1,907-byte patch turns Baseus USB-C hub into a 4K 60Hz HDR dock](https://www.tomshardware.com/video-games/nintendo/software-engineer-cracks-nintendo-switch-2-dock-check-with-gpt-6-3-astra-and-gemini-neon-1-907-byte-patch-turns-baseus-usb-c-hub-into-a-4k-60hz-hdr-dock). See [PRESS.md](PRESS.md#press-coverage) for the press kit and full coverage list.
+
 ## Why Your Baseus Hub Charges Switch 2 Without HDMI Video (And Why This Hub Is Special)
 
 If you plug an off-the-shelf **Baseus StarJoy 8-in-1 (BS-OH102)** USB-C hub into a **Nintendo Switch 2**, the console charges normally but your TV shows **no HDMI signal**. That happens because the Switch 2 requires a proprietary USB Power Delivery (USB-PD) handshake before enabling DisplayPort Alt Mode TV output.
