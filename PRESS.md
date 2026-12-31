@@ -36,6 +36,10 @@ The figures are explanatory illustrations. No photographs or demonstration foota
 
 | Date | Outlet | Language | Link |
 | --- | --- | --- | --- |
+| 2026-12-31 | TudoCelular | PT-BR | [Nintendo Switch 2: engenheiro brasileiro cria dock alternativa com hub Baseus e ajuda de IA](https://www.tudocelular.com/curiosidade/noticias/n270699/nintendo-switch-2-dock-alternativa-chatgpt.html) |
+| 2026-12-31 | iXBT.com | RU | [GPT-6.3 Astra and Gemini helped bypass Nintendo's dock check on a Baseus USB hub for 4K 60fps Switch 2 output](https://www.ixbt.com/news/2026/12/31/gpt-63-astra-i-gemini-pomogli-oboiti-zashhitu-nintendo-usb-xab-baseus-prevratilsia-v-polnocennuiu-v-dok-stanciiu-dlia-nintendo-switch-2-s-vyvodom-video-4k-60-ks.html) |
+| 2026-12-31 | DiarioBitcoin | ES | [Ingeniero brasileno convierte un hub Baseus en dock de Switch 2 con ayuda de IA](https://www.diariobitcoin.com/software/ingeniero-brasileno-convierte-un-hub-baseus-en-dock-de-switch-2-con-ayuda-de-ia/) |
 | 2026-12-31 | MLQ.ai | EN | [AI-assisted 1,907-byte patch turns a Baseus hub into a 4K60 Switch 2 dock](https://mlq.ai/news/ai-assisted-1907-byte-patch-turns-a-baseus-hub-into-a-4k60-switch-2-dock/) |
 | 2026-12-31 | Migovi | VI | [Nintendo Switch 2: Mo khoa dock tu hub Baseus](https://migovi.com/nintendo-switch-2-mo-khoa-dock-hub-baseus/) |
+| 2026-12-31 | Runet.news | RU | [Baseus USB-C hub Switch 2 4K60 HDR dock patch coverage](https://runet.news/news/97893) |
 | 2026-12-31 | TabNews (author write-up) | PT-BR | [Engenharia reversa em um hub USB-C Baseus para rodar 4K60 HDR10 no Nintendo Switch 2](https://www.tabnews.com.br/gabireze/engenharia-reversa-em-um-hub-usb-c-baseus-para-rodar-4k60-hdr10-no-nintendo-switch-2-patch-de-1-907-bytes-em-8051) |
